@@ -20,6 +20,6 @@ class Cliente extends Model
 
     public function ventas(): HasMany
     {
-        return $this->hasmany(Venta::class);
+        return $this->hasMany(Venta::class);
     }
 }

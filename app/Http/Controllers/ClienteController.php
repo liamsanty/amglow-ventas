@@ -64,9 +64,16 @@ class ClienteController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Cliente $cliente): View
     {
-        //
+        $cliente->load('persona.documento');
+        $ventas = $cliente->ventas()->with(['comprobante', 'user'])->latest('fecha_hora')->get();
+
+        return view('clientes.show', [
+            'cliente' => $cliente,
+            'ventas' => $ventas,
+            'totalComprado' => $ventas->where('estado', 1)->sum('total'),
+        ]);
     }
 
     /**
