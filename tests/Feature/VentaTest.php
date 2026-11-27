@@ -256,4 +256,20 @@ class VentaTest extends TestCase
         $this->assertSame(4, $producto->fresh()->stock);
         $this->assertDatabaseCount('ventas', 0);
     }
+
+    // Punto 7: en "Nueva venta" salían productos repetidos
+    public function test_nueva_venta_muestra_cada_producto_una_vez_con_su_ultimo_precio(): void
+    {
+        $producto = $this->crearProductoConPrecio(10, stock: 5);
+        $this->ponerPrecioVenta($producto, 20); // otra compra, mismo segundo
+        $sinPrecio = $this->crearProducto(stock: 5);
+        $agotado = $this->crearProductoConPrecio(10, stock: 0);
+
+        $html = $this->get(route('ventas.create'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'value="'.$producto->id.'-5-'));
+        $this->assertStringContainsString('value="'.$producto->id.'-5-20"', $html);
+        $this->assertStringNotContainsString('value="'.$sinPrecio->id.'-', $html);
+        $this->assertStringNotContainsString('value="'.$agotado->id.'-', $html);
+    }
 }
