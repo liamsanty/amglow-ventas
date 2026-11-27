@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-class ventaController extends Controller
+class VentaController extends Controller
 {
     public function __construct()
     {
@@ -30,7 +30,6 @@ class ventaController extends Controller
             ->latest()
             ->get();
 
-        // return $ventas;
         return view('venta.index', compact('ventas'));
     }
 
@@ -57,7 +56,6 @@ class ventaController extends Controller
             ->where('productos.stock', '>', 0)
             ->get();
 
-        // return $productos;
         $clientes = Cliente::whereHas('persona', function ($query) {
             $query->where('estado', 1);
         })->get();
@@ -127,22 +125,6 @@ class ventaController extends Controller
     public function show(Venta $venta): View
     {
         return view('venta.show', compact('venta'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
     }
 
     /**

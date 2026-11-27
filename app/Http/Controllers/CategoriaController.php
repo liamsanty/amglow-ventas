@@ -11,7 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
-class categoriaController extends Controller
+class CategoriaController extends Controller
 {
     /**
      * Display a listing of the resource.
@@ -19,8 +19,6 @@ class categoriaController extends Controller
     public function index(): View
     {
         $categorias = Categoria::with('caracteristica')->latest()->get();
-
-        // dd($categorias);
 
         return view('categoria.index', ['categorias' => $categorias]);
     }
@@ -38,7 +36,6 @@ class categoriaController extends Controller
      */
     public function store(StoreCategoriaRequest $request): RedirectResponse
     {
-        // dd($request);
         try {
             DB::beginTransaction();
             $caracteristica = Caracteristica::create($request->validated());
@@ -54,19 +51,10 @@ class categoriaController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(Categoria $categoria): View
     {
-        // dd($categoria);
 
         return view('categoria.edit', ['categoria' => $categoria]);
     }

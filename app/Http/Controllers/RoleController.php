@@ -10,7 +10,7 @@ use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
-class roleController extends Controller
+class RoleController extends Controller
 {
     /**
      * Display a listing of the resource.
@@ -59,14 +59,6 @@ class roleController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(Role $role): View
@@ -100,7 +92,6 @@ class roleController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
-            // dd($e);
             DB::rollBack();
         }
 
