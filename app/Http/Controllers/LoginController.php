@@ -37,6 +37,8 @@ class LoginController extends Controller
         }
 
         Auth::login($user);
+        // Sesión nueva tras entrar (evita la fijación de sesión)
+        $request->session()->regenerate();
 
         return redirect()->route('panel')->with('login', 'Bienvenido '.$user->name);
     }

@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\EditPasswordRequest;
 use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\MessageBag;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -105,49 +103,18 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'Usuario desactivado');
     }
 
-    public function showForgotPassword()
+    public function editPassword(): View
     {
-        return view('auth.forgot-password');
+        return view('auth.edit-password');
     }
 
-    public function editPassword(EditPasswordRequest $request)
+    public function updatePassword(UpdatePasswordRequest $request): RedirectResponse
     {
-        $user = User::where('email', $request->email)->first();
+        /** @var User $user */
+        $user = $request->user();
+        $user->update(['password' => Hash::make($request->validated('password'))]);
 
-        // Solo se puede cambiar la contraseña de la propia cuenta
-        if ($user && $user->id === Auth::id()) {
-            return view('auth.edit-password', [
-                'email' => $user->email,
-                'error' => session('error'),
-            ]);
-        } else {
-            return redirect()->back()
-                ->withErrors(['email' => 'Solo puedes cambiar la contraseña de tu propia cuenta.'])
-                ->withInput();
-        }
-    }
-
-    public function updatePassword(Request $request)
-    {
-        $user = Auth::user();
-
-        if ($request->password != $request->confirmPassword || strlen((string) $request->password) < 8) {
-            $errors = new MessageBag([
-                'message' => ['Las contraseñas no coinciden o tienen menos de 8 caracteres.'],
-            ]);
-
-            return view('auth.edit-password', [
-                'email' => $user->email,
-                'errors' => $errors,
-            ]);
-        }
-
-        $password = Hash::make($request->password);
-
-        // Se ignora el email del formulario: se actualiza solo el usuario con sesión iniciada
-        DB::table('users')
-            ->where('id', $user->id)
-            ->update(['password' => $password]);
+        $request->session()->regenerate();
 
         return redirect()->route('panel')->with('success', 'Contraseña actualizada');
     }

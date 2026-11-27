@@ -70,7 +70,7 @@ class PermisosTest extends TestCase
     {
         $this->actingAs($this->vendedor());
 
-        $this->get(route('showForgotPassword'))->assertOk();
+        $this->get(route('password.edit'))->assertOk();
     }
 
     public function test_administrador_ve_todo_aunque_le_falte_un_permiso(): void

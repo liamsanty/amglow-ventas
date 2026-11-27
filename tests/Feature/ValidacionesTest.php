@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -59,33 +60,44 @@ class ValidacionesTest extends TestCase
             ->assertSessionHasErrors(['name', 'permission']);
     }
 
-    public function test_cambiar_contrasena_pide_correo_existente(): void
+    /** Punto 28: cambiar la contraseña pide la actual. */
+    public function test_cambiar_contrasena_pide_la_actual(): void
     {
-        $this->from(route('showForgotPassword'))
-            ->post(route('editPassword'), ['email' => 'nadie@ejemplo.com'])
-            ->assertRedirect(route('showForgotPassword'))
-            ->assertSessionHasErrors('email')
-            ->assertSessionHasInput('email', 'nadie@ejemplo.com');
+        $this->get(route('password.edit'))->assertOk()->assertViewIs('auth.edit-password');
 
-        $this->from(route('showForgotPassword'))
-            ->post(route('editPassword'), ['email' => 'no-es-correo'])
-            ->assertSessionHasErrors('email');
+        $this->from(route('password.edit'))
+            ->put(route('password.update'), [
+                'current_password' => 'equivocada',
+                'password' => 'clave-nueva-1',
+                'password_confirmation' => 'clave-nueva-1',
+            ])
+            ->assertRedirect(route('password.edit'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertTrue(Hash::check('password', $this->usuario->fresh()->password));
     }
 
-    public function test_cambiar_contrasena_con_el_correo_propio_muestra_el_formulario(): void
+    public function test_cambiar_contrasena_valida_la_nueva(): void
     {
-        $this->post(route('editPassword'), ['email' => $this->usuario->email])
-            ->assertOk()
-            ->assertViewIs('auth.edit-password');
+        $this->from(route('password.edit'))
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => 'corta',
+                'password_confirmation' => 'otra',
+            ])
+            ->assertSessionHasErrors('password');
     }
 
-    public function test_cambiar_contrasena_de_otra_cuenta_no_se_permite(): void
+    public function test_cambiar_contrasena(): void
     {
-        $otro = User::factory()->create(['estado' => 1]);
+        $this->put(route('password.update'), [
+            'current_password' => 'password',
+            'password' => 'clave-nueva-1',
+            'password_confirmation' => 'clave-nueva-1',
+        ])
+            ->assertRedirect(route('panel'))
+            ->assertSessionHas('success', 'Contraseña actualizada');
 
-        $this->from(route('showForgotPassword'))
-            ->post(route('editPassword'), ['email' => $otro->email])
-            ->assertRedirect(route('showForgotPassword'))
-            ->assertSessionHasErrors('email');
+        $this->assertTrue(Hash::check('clave-nueva-1', $this->usuario->fresh()->password));
     }
 }

@@ -25,7 +25,7 @@ class PantallasTest extends TestCase
             'productos.index', 'productos.create', 'clientes.index', 'clientes.create',
             'proveedores.index', 'proveedores.create', 'categorias.index', 'categorias.create',
             'marcas.index', 'marcas.create', 'inventario.index', 'users.index', 'roles.index',
-            'roles.create', 'showForgotPassword',
+            'roles.create', 'password.edit',
         ];
 
         foreach ($pantallas as $ruta) {

@@ -61,16 +61,15 @@ Route::middleware(['auth', 'activo'])->group(function () {
         ->name('export.pdf-venta-producto');
 
     // Cambio de contraseña: solo de la cuenta con sesión iniciada
-    Route::get('/forgot/password', [UserController::class, 'showForgotPassword'])->name('showForgotPassword');
-    Route::post('/edit/password', [UserController::class, 'editPassword'])->name('editPassword');
-    Route::post('/update/password', [UserController::class, 'updatePassword'])->name('updatePassword');
+    Route::get('/password', [UserController::class, 'editPassword'])->name('password.edit');
+    Route::put('/password', [UserController::class, 'updatePassword'])->name('password.update');
 });
 
 // dd(view()->exists('pdf.comprobante-venta'));
 
 Route::get('/login', [LoginController::class, 'index'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.login');
-Route::get('/logout', [LogoutController::class, 'logout'])->name('logout');
+Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
 
 // Reportes
 
