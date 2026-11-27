@@ -43,6 +43,42 @@ class CompraService
     }
 
     /**
+     * Anula la compra (estado 0) y descuenta del stock lo que había sumado
+     * (punto 10 de la revisión). Si ya se vendió parte de esa mercancía y el
+     * stock no alcanza, no se anula, para que el stock nunca quede negativo.
+     * Anular dos veces no descuenta dos veces.
+     *
+     * @throws \DomainException si algún producto no tiene stock suficiente
+     */
+    public function anular(Compra $compra): void
+    {
+        DB::transaction(function () use ($compra) {
+            $compra = Compra::lockForUpdate()->findOrFail($compra->id);
+            if ((int) $compra->estado === 0) {
+                return;
+            }
+
+            $detalle = DB::table('compra_producto')
+                ->where('compra_id', $compra->id)
+                ->get(['producto_id', 'cantidad']);
+
+            foreach ($detalle as $linea) {
+                $producto = Producto::lockForUpdate()->findOrFail($linea->producto_id);
+                if ($producto->stock < $linea->cantidad) {
+                    throw new \DomainException(
+                        "No se puede eliminar la compra: del producto \"{$producto->nombre}\" quedan {$producto->stock} "
+                        ."en stock y la compra trajo {$linea->cantidad} (ya se vendió parte)."
+                    );
+                }
+
+                $producto->decrement('stock', (int) $linea->cantidad);
+            }
+
+            $compra->update(['estado' => 0]);
+        });
+    }
+
+    /**
      * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, precio_compra: array<int, mixed>, precio_venta: array<int, mixed>}  $detalle
      * @return array<int, array{cantidad: int, precio_compra: float, precio_venta: float}> producto_id => línea
      */

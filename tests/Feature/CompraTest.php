@@ -155,15 +155,30 @@ class CompraTest extends TestCase
         $this->assertSame(0, $a->fresh()->stock);
     }
 
+    // Punto 10: eliminar una compra no descontaba el stock
     public function test_eliminar_compra_descuenta_stock(): void
     {
-        $this->markTestSkipped('Bug conocido, punto 10 de la revisión: se activa al arreglarlo (Fase 1).');
-
         $producto = $this->crearProducto(stock: 0);
         $this->post(route('compras.store'), $this->datosCompra([[$producto, 4]]));
-        $this->delete(route('compras.destroy', Compra::sole()));
+        $compra = Compra::sole();
+
+        $this->delete(route('compras.destroy', $compra))->assertSessionHas('success');
+        $this->delete(route('compras.destroy', $compra)); // la segunda vez no descuenta de nuevo
 
         $this->assertSame(0, $producto->fresh()->stock);
+        $this->assertSame(0, (int) $compra->fresh()->estado);
+    }
+
+    public function test_no_se_elimina_compra_si_ya_se_vendio_la_mercancia(): void
+    {
+        $producto = $this->crearProducto(stock: 0);
+        $this->post(route('compras.store'), $this->datosCompra([[$producto, 4]]));
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 3]]))->assertSessionHas('success');
+
+        $this->delete(route('compras.destroy', Compra::sole()))->assertSessionHas('error');
+
+        $this->assertSame(1, $producto->fresh()->stock);
+        $this->assertSame(1, (int) Compra::sole()->estado);
     }
 
     public function test_ver_compra(): void

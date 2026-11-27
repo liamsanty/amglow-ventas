@@ -9,6 +9,7 @@ use App\Models\Producto;
 use App\Models\Proveedore;
 use App\Services\CompraService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class CompraController extends Controller
 {
@@ -74,13 +75,14 @@ class CompraController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Compra $compra, CompraService $compras): RedirectResponse
     {
-        Compra::where('id', $id)
-            ->update([
-                'estado' => 0,
-            ]);
+        try {
+            $compras->anular($compra);
+        } catch (\DomainException $e) {
+            return redirect()->route('compras.index')->with('error', $e->getMessage());
+        }
 
-        return redirect()->route('compras.index')->with('success', 'Compra eliminada ');
+        return redirect()->route('compras.index')->with('success', 'Compra eliminada');
     }
 }
