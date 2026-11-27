@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Caracteristica;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateMarcaRequest extends FormRequest
@@ -25,7 +26,7 @@ class UpdateMarcaRequest extends FormRequest
         $caracteristicaId = $marca->caracteristica->id;
 
         return [
-            'nombre' => 'required|max:60|unique:caracteristicas,nombre,'.$caracteristicaId,
+            'nombre' => ['required', 'max:60', Caracteristica::nombreUnicoEn('marcas', $caracteristicaId)],
             'descripcion' => 'nullable|max:255',
         ];
     }

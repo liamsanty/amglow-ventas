@@ -30,9 +30,9 @@ class Producto extends Model
             ->withPivot('cantidad', 'precio_venta');
     }
 
-    public function categorias()
+    public function categorias(): BelongsToMany
     {
-        return $this->belongsToMany(Categoria::class, 'categoria_producto', 'producto_id', 'categoria_id');
+        return $this->belongsToMany(Categoria::class, 'categoria_producto', 'producto_id', 'categoria_id')->withTimestamps();
     }
 
     public function marca(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Caracteristica;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCategoriaRequest extends FormRequest
@@ -22,7 +23,7 @@ class StoreCategoriaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => 'required|max:60|unique:caracteristicas,nombre',
+            'nombre' => ['required', 'max:60', Caracteristica::nombreUnicoEn('categorias')],
             'descripcion' => 'nullable|max:255',
         ];
     }

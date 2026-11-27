@@ -61,7 +61,7 @@
                             title="selecione las categorias" data-live-search="true" name="categorias[]" id="categorias"
                             multiple>
                             @foreach ($categorias as $item)
-                                <option value="{{ $item->id }}" @if (in_array($item->id, old('categorias', []))) selected @endif>
+                                <option value="{{ $item->id }}" @selected(in_array($item->id, old('categorias', $producto->categorias->pluck('id')->all())))>
                                     {{ $item->nombre }}</option>
                             @endforeach
                         </select>
@@ -76,7 +76,7 @@
                         <select class="form-control selectpicker bg-white rounded shadow-sm py-2" data-size="5"
                             title="Seleccione una marca" data-live-search="true" name="marca_id" id="marca_id">
                             @foreach ($marcas as $item)
-                                <option value="{{ $item->id }}" @selected(old('marca_id') == $item->id)>{{ $item->nombre }}
+                                <option value="{{ $item->id }}" @selected(old('marca_id', $producto->marca_id) == $item->id)>{{ $item->nombre }}
                                 </option>
                             @endforeach
                         </select>

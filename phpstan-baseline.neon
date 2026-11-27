@@ -31,22 +31,10 @@ parameters:
 			path: app/Http/Controllers/MarcaController.php
 
 		-
-			message: '#^Relation ''categorias'' is not found in App\\Models\\Producto model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/ProductoController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/ProveedorController.php
-
-		-
-			message: '#^Method Illuminate\\Database\\Eloquent\\Model\:\:hasMany\(\) invoked with 4 parameters, 1\-3 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: app/Models/Categoria.php
 
 		-
 			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\User\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
