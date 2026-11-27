@@ -44,6 +44,13 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Migraciones automáticas: en hosting sin consola, la primera visita tras
+    | un despliegue aplica las migraciones nuevas. Ver App\Support\MigracionesAutomaticas.
+    */
+
+    'auto_migrate' => (bool) env('AUTO_MIGRATE', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

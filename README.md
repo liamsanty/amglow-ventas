@@ -208,7 +208,7 @@ git push -u origin fix/nombre-del-cambio
 
 - `vendor/`: ya está en el servidor. Si cambias dependencias (`composer.json`), hay que subir `vendor/` a mano (comprimida en zip).
 - `.env` y `storage/`: el servidor conserva los suyos.
-- Migraciones nuevas: no hay consola en InfinityFree, así que se aplican a mano desde phpMyAdmin.
+- Migraciones nuevas: no hay consola en InfinityFree. Con `AUTO_MIGRATE=true` en el `.env` del servidor, la primera visita después del despliegue las aplica sola (una vez; si falla, queda en `storage/logs` y se reintenta en la siguiente visita). Sin esa variable, se aplican a mano desde phpMyAdmin.
 
 ### Configuración necesaria en GitHub (una sola vez)
 
