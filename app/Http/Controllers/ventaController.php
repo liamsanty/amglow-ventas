@@ -3,16 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVentaRequest;
+use App\Models\Caja;
 use App\Models\Cliente;
 use App\Models\Comprobante;
 use App\Models\Producto;
 use App\Models\Venta;
-use App\Models\Caja;
-use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class ventaController extends Controller
@@ -21,6 +19,7 @@ class ventaController extends Controller
     {
         $this->middleware('auth');
     }
+
     /**
      * Display a listing of the resource.
      */
@@ -31,7 +30,7 @@ class ventaController extends Controller
             ->latest()
             ->get();
 
-        //return $ventas;
+        // return $ventas;
         return view('venta.index', compact('ventas'));
     }
 
@@ -40,7 +39,7 @@ class ventaController extends Controller
      */
     public function create(): View
     {
-        //traer la tabla compra prodcutos
+        // traer la tabla compra prodcutos
         $subquery = DB::table('compra_producto')
             ->select('producto_id', DB::raw('MAX(created_at) as max_created_at'))
             ->groupBy('producto_id');
@@ -58,13 +57,11 @@ class ventaController extends Controller
             ->where('productos.stock', '>', 0)
             ->get();
 
-        //return $productos;
+        // return $productos;
         $clientes = Cliente::whereHas('persona', function ($query) {
             $query->where('estado', 1);
         })->get();
         $comprobantes = Comprobante::all();
-
-
 
         return view('venta.create', compact('productos', 'clientes', 'comprobantes'));
     }
@@ -77,30 +74,30 @@ class ventaController extends Controller
         try {
             DB::transaction(function () use ($request) {
 
-            $caja = Caja::where('nombre', 'CAJ01SUC01')->firstOrFail();
+                $caja = Caja::where('nombre', 'CAJ01SUC01')->firstOrFail();
 
-            $venta = Venta::create($request->validated());
-            $venta->total *= 1000;
-            $venta->impuesto *= 1000;
-            $venta->caja_id = $caja->id;
-            $venta->save();
+                $venta = Venta::create($request->validated());
+                $venta->total *= 1000;
+                $venta->impuesto *= 1000;
+                $venta->caja_id = $caja->id;
+                $venta->save();
 
-            $arrayProducto_id = $request->get('arrayidproducto', []);
-            $arrayCantidad    = $request->get('arraycantidad', []);
-            $arrayPrecioVenta = $request->get('arrayprecioventa', []);
-            $arrayDescuento   = $request->get('arraydescuento', []);
+                $arrayProducto_id = $request->get('arrayidproducto', []);
+                $arrayCantidad = $request->get('arraycantidad', []);
+                $arrayPrecioVenta = $request->get('arrayprecioventa', []);
+                $arrayDescuento = $request->get('arraydescuento', []);
 
-            $sizeArray = count($arrayProducto_id);
+                $sizeArray = count($arrayProducto_id);
 
-            for ($i = 0; $i < $sizeArray; $i++) {
+                for ($i = 0; $i < $sizeArray; $i++) {
 
-                $venta->productos()->syncWithoutDetaching([
-                    $arrayProducto_id[$i] => [
-                        'cantidad'     => $arrayCantidad[$i],
-                        'precio_venta' => $arrayPrecioVenta[$i],
-                        'descuento'    => $arrayDescuento[$i],
-                    ]
-                ]);
+                    $venta->productos()->syncWithoutDetaching([
+                        $arrayProducto_id[$i] => [
+                            'cantidad' => $arrayCantidad[$i],
+                            'precio_venta' => $arrayPrecioVenta[$i],
+                            'descuento' => $arrayDescuento[$i],
+                        ],
+                    ]);
 
                     $producto = Producto::findOrFail($arrayProducto_id[$i]);
 
@@ -155,23 +152,25 @@ class ventaController extends Controller
     {
         Venta::where('id', $id)
             ->update([
-                'estado' => 0
+                'estado' => 0,
             ]);
 
         return redirect()->route('ventas.index')->with('success', 'Venta eliminada ');
     }
 
-    public function showByDateRange(Request $request){
+    public function showByDateRange(Request $request)
+    {
 
         $fecIni = $request->input('fecIni');
         $fecFin = $request->input('fecFin');
 
         $query = Venta::with(['comprobante', 'cliente.persona', 'user'])
-                    ->where('estado', 1)
-                    ->when($fecIni, fn($q) => $q->whereDate('fecha_hora', '>=', $fecIni))
-                    ->when($fecFin, fn($q) => $q->whereDate('fecha_hora', '<=', $fecFin))
-                    ->latest();
+            ->where('estado', 1)
+            ->when($fecIni, fn ($q) => $q->whereDate('fecha_hora', '>=', $fecIni))
+            ->when($fecFin, fn ($q) => $q->whereDate('fecha_hora', '<=', $fecFin))
+            ->latest();
         $ventas = $query->get();
+
         return view('venta.index', compact('ventas'));
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Caja extends Model
 {
-    protected $guarded = [ ];
+    protected $guarded = [];
 
     public function user(): BelongsTo
     {

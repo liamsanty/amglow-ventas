@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use League\CommonMark\Node\Block\Document;
 
 class Persona extends Model
 {
@@ -29,5 +28,4 @@ class Persona extends Model
     {
         return $this->hasOne(Cliente::class);
     }
-    
 }

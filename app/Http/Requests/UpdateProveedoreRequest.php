@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Proveedore;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateProveedoreRequest extends FormRequest
@@ -23,11 +22,12 @@ class UpdateProveedoreRequest extends FormRequest
     public function rules(): array
     {
         $proveedore = $this->route('proveedore');
+
         return [
-                'razon_social' => 'required|max:80',
-                'direccion' => 'required|max:80',
-                'documento_id' => 'required|integer|exists:documentos,id',
-                'numero_documento' => 'required|max:20|unique:personas,numero_documento,'.$proveedore->persona->id
+            'razon_social' => 'required|max:80',
+            'direccion' => 'required|max:80',
+            'documento_id' => 'required|integer|exists:documentos,id',
+            'numero_documento' => 'required|max:20|unique:personas,numero_documento,'.$proveedore->persona->id,
         ];
     }
 }

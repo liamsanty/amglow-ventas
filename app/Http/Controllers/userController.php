@@ -19,6 +19,7 @@ class userController extends Controller
     public function index(): View
     {
         $users = User::all();
+
         return view('user.index', compact('users'));
     }
 
@@ -54,19 +55,18 @@ class userController extends Controller
         }
     }
 
-
-
     public function updatePassword(Request $request)
     {
         $user = Auth::user();
 
         if ($request->password != $request->confirmPassword || strlen((string) $request->password) < 8) {
             $errors = new MessageBag([
-                'message' => ['Las contraseñas no coinciden o tienen menos de 8 caracteres.']
+                'message' => ['Las contraseñas no coinciden o tienen menos de 8 caracteres.'],
             ]);
+
             return view('auth.edit-password', [
                 'email' => $user->email,
-                'errors' => $errors
+                'errors' => $errors,
             ]);
         }
 

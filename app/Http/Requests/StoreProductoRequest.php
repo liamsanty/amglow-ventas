@@ -29,20 +29,22 @@ class StoreProductoRequest extends FormRequest
             'img_path' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
             'marca_id' => 'required|integer|exists:marcas,id',
             // 'presentacione_id' => 'required|integer|exists:presentaciones,id',
-            'categorias' => 'required'
+            'categorias' => 'required',
         ];
     }
 
-    public function attributes(){
-            return[
+    public function attributes()
+    {
+        return [
             'marca_id' => 'marca',
             'presentacione_id' => 'presentacion',
         ];
     }
 
-    public function messages(){
-        return[
-            'codigo.required' => 'Se necesita un campo codigo'
-        ];        
+    public function messages()
+    {
+        return [
+            'codigo.required' => 'Se necesita un campo codigo',
+        ];
     }
 }

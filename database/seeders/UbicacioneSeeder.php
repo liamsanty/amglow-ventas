@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Ubicacione;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class UbicacioneSeeder extends Seeder
@@ -41,6 +40,6 @@ class UbicacioneSeeder extends Seeder
             [
                 'nombre' => 'Estante 9',
             ],
-        ]) ;
+        ]);
     }
 }

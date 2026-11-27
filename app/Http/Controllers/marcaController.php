@@ -25,8 +25,9 @@ class marcaController extends Controller
      */
     public function index(): View
     {
-        $marcas = Marca::with('caracteristica')->latest()->get(); 
-        return view('marca.index',compact('marcas')); 
+        $marcas = Marca::with('caracteristica')->latest()->get();
+
+        return view('marca.index', compact('marcas'));
     }
 
     /**
@@ -46,12 +47,12 @@ class marcaController extends Controller
             DB::beginTransaction();
             $caracteristica = Caracteristica::create($request->validated());
             $caracteristica->marca()->create([
-                'caracteristica_id' => $caracteristica->id
+                'caracteristica_id' => $caracteristica->id,
             ]);
-                DB::commit();
-            } catch (Exception $e) {
-                DB::rollBack();
-    }
+            DB::commit();
+        } catch (Exception $e) {
+            DB::rollBack();
+        }
 
         return redirect()->route('marcas.index')->with('success', 'Marca registrada');
 
@@ -70,7 +71,7 @@ class marcaController extends Controller
      */
     public function edit(Marca $marca): View
     {
-        return view('marca.edit',compact('marca'));
+        return view('marca.edit', compact('marca'));
         //
     }
 
@@ -82,8 +83,8 @@ class marcaController extends Controller
         Caracteristica::where('id', $marca->caracteristica->id)
             ->update($request->validated());
 
-    return redirect()->route('marcas.index')->with('success', 'Marca editada');
-    
+        return redirect()->route('marcas.index')->with('success', 'Marca editada');
+
     }
 
     /**
@@ -96,18 +97,18 @@ class marcaController extends Controller
         if ($marca->caracteristica->estado == 1) {
             Caracteristica::where('id', $marca->caracteristica->id)
                 ->update([
-                    'estado' => 0
+                    'estado' => 0,
                 ]);
             $message = 'Marca eliminada';
         } else {
             Caracteristica::where('id', $marca->caracteristica->id)
                 ->update([
-                    'estado' => 1
+                    'estado' => 1,
                 ]);
             $message = 'Marca restaurada';
         }
 
         return redirect()->route('marcas.index')->with('success', $message);
-    
+
     }
 }

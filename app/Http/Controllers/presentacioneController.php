@@ -24,7 +24,8 @@ class presentacioneController extends Controller
     public function index()
     {
         $presentaciones = Presentacione::with('caracteristica')->latest()->get();
-        return view('presentacione.index', compact('presentaciones')); 
+
+        return view('presentacione.index', compact('presentaciones'));
 
     }
 
@@ -45,7 +46,7 @@ class presentacioneController extends Controller
             DB::beginTransaction();
             $caracteristica = Caracteristica::create($request->validated());
             $caracteristica->presentacione()->create([
-                'caracteristica_id' => $caracteristica->id
+                'caracteristica_id' => $caracteristica->id,
             ]);
             DB::commit();
         } catch (Exception $e) {
@@ -53,7 +54,7 @@ class presentacioneController extends Controller
         }
 
         return redirect()->route('presentaciones.index')->with('success', 'Presentación registrada');
-    
+
     }
 
     /**
@@ -69,7 +70,7 @@ class presentacioneController extends Controller
      */
     public function edit(Presentacione $presentacione)
     {
-        return view('presentacione.edit',compact('presentacione'));
+        return view('presentacione.edit', compact('presentacione'));
         //
     }
 
@@ -82,7 +83,7 @@ class presentacioneController extends Controller
             ->update($request->validated());
 
         return redirect()->route('presentaciones.index')->with('success', 'Presentación editada');
-        
+
     }
 
     /**
@@ -95,13 +96,13 @@ class presentacioneController extends Controller
         if ($presentacione->caracteristica->estado == 1) {
             Caracteristica::where('id', $presentacione->caracteristica->id)
                 ->update([
-                    'estado' => 0
+                    'estado' => 0,
                 ]);
             $message = 'Presentación eliminada';
         } else {
             Caracteristica::where('id', $presentacione->caracteristica->id)
                 ->update([
-                    'estado' => 1
+                    'estado' => 1,
                 ]);
             $message = 'Presentación restaurada';
         }

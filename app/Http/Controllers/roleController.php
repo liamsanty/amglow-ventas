@@ -18,6 +18,7 @@ class roleController extends Controller
     public function index(): View
     {
         $roles = Role::all();
+
         return view('role.index', compact('roles'));
     }
 
@@ -26,7 +27,8 @@ class roleController extends Controller
      */
     public function create(): View
     {
-        $permisos = Permission::all(); 
+        $permisos = Permission::all();
+
         return view('role.create', compact('permisos'));
     }
 
@@ -37,23 +39,21 @@ class roleController extends Controller
     {
         $request->validate([
             'name' => 'required|unique:roles,name',
-            'permission' => 'required'
+            'permission' => 'required',
         ]);
 
-        try{
+        try {
             DB::beginTransaction();
-            //Crear rol
+            // Crear rol
             $rol = Role::create(['name' => $request->name]);
 
-            //Asignar permisos
+            // Asignar permisos
             $rol->syncPermissions($request->permission);
 
             DB::commit();
-        }catch (Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
         }
-
-        
 
         return redirect()->route('roles.index')->with('success', 'Rol registrado');
     }
@@ -72,7 +72,8 @@ class roleController extends Controller
     public function edit(Role $role): View
     {
         $permisos = Permission::all();
-        return view('role.edit', compact('role','permisos'));
+
+        return view('role.edit', compact('role', 'permisos'));
     }
 
     /**
@@ -81,29 +82,29 @@ class roleController extends Controller
     public function update(Request $request, Role $role): RedirectResponse
     {
         $request->validate([
-            'name' => 'required|unique:roles,name,'. $role->id,
-            'permission' => 'required'
+            'name' => 'required|unique:roles,name,'.$role->id,
+            'permission' => 'required',
         ]);
 
         try {
             DB::beginTransaction();
 
-            //Actualizar rol
-            Role::where('id',$role->id)
-            ->update([
-                'name' => $request->name
-            ]);
+            // Actualizar rol
+            Role::where('id', $role->id)
+                ->update([
+                    'name' => $request->name,
+                ]);
 
-            //Actualizar permisos
+            // Actualizar permisos
             $role->syncPermissions($request->permission);
 
             DB::commit();
         } catch (Exception $e) {
-            //dd($e);
+            // dd($e);
             DB::rollBack();
         }
 
-        return redirect()->route('roles.index')->with('success','rol editado');
+        return redirect()->route('roles.index')->with('success', 'rol editado');
     }
 
     /**
@@ -111,8 +112,8 @@ class roleController extends Controller
      */
     public function destroy(string $id): RedirectResponse
     {
-        Role::where('id',$id)->delete();
+        Role::where('id', $id)->delete();
 
-        return redirect()->route('roles.index')->with('success','rol eliminado');
+        return redirect()->route('roles.index')->with('success', 'rol eliminado');
     }
 }

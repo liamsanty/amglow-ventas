@@ -6,15 +6,11 @@ use App\Http\Requests\StorePersonaRequest;
 use App\Http\Requests\UpdateProveedoreRequest;
 use App\Models\Documento;
 use App\Models\Persona;
-use App\Models\Producto;
 use App\Models\Proveedore;
-use Dom\Document;
 use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use PhpParser\Node\Stmt\Return_;
 
 class proveedorController extends Controller
 {
@@ -24,6 +20,7 @@ class proveedorController extends Controller
     public function index(): View
     {
         $proveedores = Proveedore::with('persona.documento')->get();
+
         return view('proveedore.index', compact('proveedores'));
 
     }
@@ -34,7 +31,8 @@ class proveedorController extends Controller
     public function create(): View
     {
         $documentos = Documento::all();
-        return view('proveedore.create',compact('documentos'));
+
+        return view('proveedore.create', compact('documentos'));
     }
 
     /**
@@ -46,7 +44,7 @@ class proveedorController extends Controller
             DB::beginTransaction();
             $persona = Persona::create($request->validated());
             $persona->proveedore()->create([
-                'persona_id' => $persona->id
+                'persona_id' => $persona->id,
             ]);
             DB::commit();
         } catch (Exception $e) {
@@ -71,7 +69,8 @@ class proveedorController extends Controller
     {
         $proveedore->load('persona.documento');
         $documentos = Documento::all();
-        return view('proveedore.edit',compact('proveedore','documentos'));
+
+        return view('proveedore.edit', compact('proveedore', 'documentos'));
     }
 
     /**
@@ -79,18 +78,18 @@ class proveedorController extends Controller
      */
     public function update(UpdateProveedoreRequest $request, Proveedore $proveedore): RedirectResponse
     {
-        try{
+        try {
             DB::beginTransaction();
 
-            Persona::where('id',$proveedore->persona->id)
-            ->update($request->validated());
+            Persona::where('id', $proveedore->persona->id)
+                ->update($request->validated());
 
             DB::commit();
-        }catch(Exception $e){
+        } catch (Exception $e) {
             DB::rollBack();
         }
 
-        return redirect()->route('proveedores.index')->with('success','Proveedor editado');
+        return redirect()->route('proveedores.index')->with('success', 'Proveedor editado');
     }
 
     /**
@@ -103,13 +102,13 @@ class proveedorController extends Controller
         if ($persona->estado == 1) {
             Persona::where('id', $persona->id)
                 ->update([
-                    'estado' => 0
+                    'estado' => 0,
                 ]);
             $message = 'Producto eliminado';
         } else {
             Persona::where('id', $persona->id)
                 ->update([
-                    'estado' => 1
+                    'estado' => 1,
                 ]);
             $message = 'Proveedor restaurado';
         }
