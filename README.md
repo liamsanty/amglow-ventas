@@ -206,7 +206,7 @@ git push -u origin fix/nombre-del-cambio
 
 ### Qué NO sube el despliegue automático
 
-- `vendor/`: ya está en el servidor. Si cambias dependencias (`composer.json`), hay que subir `vendor/` a mano (comprimida en zip).
+- `vendor/`: ya está en el servidor (son ~7.000 archivos y el FTP de InfinityFree se cuelga si se suben en cada despliegue). Si cambian las dependencias (`composer.lock`), hay que actualizarla a mano: generar una `vendor/` de producción (`composer install --no-dev --optimize-autoloader` en una copia limpia del repo) y sincronizarla con WinSCP (*Sincronizar* → remoto, criterio tamaño) contra `/htdocs/vendor`. Vale para producción y para staging.
 - `.env` y `storage/`: el servidor conserva los suyos.
 - Migraciones nuevas: no hay consola en InfinityFree. Con `AUTO_MIGRATE=true` en el `.env` del servidor, la primera visita después del despliegue las aplica sola (una vez; si falla, queda en `storage/logs` y se reintenta en la siguiente visita). Sin esa variable, se aplican a mano desde phpMyAdmin.
 
