@@ -48,7 +48,7 @@
                 </a>
                 @endcan
 
-                @canany(['ver-venta', 'crear-venta', 'ver-compra', 'crear-compra', 'ver-inventario'])
+                @canany(['ver-venta', 'crear-venta', 'ver-compra', 'crear-compra', 'ver-caja', 'ver-inventario'])
                 <div class="sb-sidenav-menu-heading">Procesos</div>
                 @endcanany
 
@@ -91,6 +91,13 @@
                     </nav>
                 </div>
                 @endcanany
+
+                @can('ver-caja')
+                <a class="nav-link" href="{{ route('cajas.index') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-cash-register"></i></div>
+                    Caja
+                </a>
+                @endcan
 
                 @can('ver-inventario')
                 <a class="nav-link" href="{{ route('inventario.index') }}">

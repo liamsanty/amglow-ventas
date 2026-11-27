@@ -10,11 +10,17 @@ class Caja extends Model
 {
     protected $guarded = [];
 
+    protected $casts = [
+        'horaFec_abierto' => 'datetime',
+        'horaFec_cerrado' => 'datetime',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<Movimiento, $this> */
     public function movimientos(): HasMany
     {
         return $this->hasMany(Movimiento::class);
@@ -23,5 +29,10 @@ class Caja extends Model
     public function ventas(): HasMany
     {
         return $this->hasMany(Venta::class);
+    }
+
+    public function estaAbierta(): bool
+    {
+        return (int) $this->estado === 1 && $this->horaFec_cerrado === null;
     }
 }

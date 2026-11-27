@@ -7,6 +7,7 @@ use App\Models\Cliente;
 use App\Models\Comprobante;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Services\CajaService;
 use App\Services\VentaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class VentaController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(VentaService $ventas): View
+    public function create(VentaService $ventas, CajaService $cajas): View
     {
         // Una opción por producto, con el mismo precio que usará el servidor al guardar
         // (punto 7: el join anterior repetía productos comprados varias veces a la misma hora)
@@ -56,7 +57,9 @@ class VentaController extends Controller
         })->get();
         $comprobantes = Comprobante::all();
 
-        return view('venta.create', compact('productos', 'clientes', 'comprobantes'));
+        $cajaAbierta = $cajas->abierta();
+
+        return view('venta.create', compact('productos', 'clientes', 'comprobantes', 'cajaAbierta'));
     }
 
     /**

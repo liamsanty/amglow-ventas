@@ -23,6 +23,7 @@
                 ['ver-producto', 'productos.index', 'Productos', 'text-bg-danger'],
                 ['ver-cliente', 'clientes.index', 'Clientes', 'text-bg-secondary'],
                 ['ver-proveedore', 'proveedores.index', 'Proveedores', 'text-bg-info'],
+                ['ver-caja', 'cajas.index', 'Caja', 'text-bg-success'],
                 ['ver-inventario', 'inventario.index', 'Inventario', 'text-bg-primary'],
             ] as [$permiso, $ruta, $titulo, $color])
                 @can($permiso)

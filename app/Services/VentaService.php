@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Caja;
 use App\Models\Producto;
 use App\Models\Venta;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +12,10 @@ class VentaService
     /** Porcentaje de IVA que se cobra en cada venta. */
     public const IVA = 19;
 
-    public function __construct(private KardexService $kardex) {}
+    public function __construct(
+        private KardexService $kardex,
+        private CajaService $cajas,
+    ) {}
 
     /**
      * Registra una venta con su detalle y descuenta el stock, todo en una transacción.
@@ -32,7 +34,7 @@ class VentaService
         $lineas = $this->armarLineas($detalle);
 
         return DB::transaction(function () use ($datos, $userId, $lineas) {
-            $caja = Caja::where('nombre', 'CAJ01SUC01')->firstOrFail();
+            $caja = $this->cajas->abiertaParaVender();
 
             $sumas = array_sum(array_column($lineas, 'subtotal'));
             $impuesto = round($sumas * self::IVA / 100, 2);
@@ -58,6 +60,8 @@ class VentaService
 
                 $this->kardex->salida($producto->id, $linea['cantidad'], KardexService::VENTA, "Venta {$venta->numero_comprobante}");
             }
+
+            $this->cajas->registrarVenta($caja, $venta);
 
             return $venta;
         });
@@ -90,6 +94,7 @@ class VentaService
             }
 
             $venta->update(['estado' => 0]);
+            $this->cajas->registrarAnulacion($venta);
         });
     }
 

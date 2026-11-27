@@ -34,6 +34,18 @@
     <div class="row mb-2">
         <div class="col-sm-4">
             <div class="input-group mb-3">
+                <span class="input-group-text"><i class="fa-solid fa-money-bill"></i></span>
+                <input disabled type="text" class="form-control" value="Método de pago: ">
+            </div>
+        </div>
+        <div class="col-sm-8">
+            <input disabled type="text" class="form-control" value="{{ \App\Services\CajaService::METODOS[$venta->metodo_pago] ?? $venta->metodo_pago }}">
+        </div>
+    </div>
+
+    <div class="row mb-2">
+        <div class="col-sm-4">
+            <div class="input-group mb-3">
                 <span class="input-group-text"><i class="fa-solid fa-hashtag"></i></span>
                 <input disabled type="text" class="form-control" value="Tipo de comprobante: ">
             </div>
