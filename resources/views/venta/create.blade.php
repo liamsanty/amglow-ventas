@@ -252,6 +252,7 @@
 
     let cont = 0;
     let subtotal = [];
+    let lineas = []; // cont => { id, cantidad }, para sumar productos repetidos
     let sumas = 0;
     let iva = 0;
     let total = 0;
@@ -296,13 +297,16 @@
 
             if (parseInt(cantidad) > 0 && (cantidad % 1 == 0) && parseFloat(descuento) >= 0) {
 
-                if (parseInt(cantidad) <= parseInt(stock)) {
+                let yaAgregado = lineas.filter(l => l && l.id == idProducto).reduce((s, l) => s + l.cantidad, 0);
+
+                if (yaAgregado + parseInt(cantidad) <= parseInt(stock)) {
 
                     if (parseFloat(descuento) > cantidad * precioVenta) {
                         showModal('El descuento es mayor que el valor del producto');
                         return;
                     }
 
+                    lineas[cont] = { id: idProducto, cantidad: parseInt(cantidad) };
                     subtotal[cont] = round(cantidad * precioVenta - descuento);
                     sumas = round(sumas + subtotal[cont]);
 
@@ -338,6 +342,7 @@
     function eliminarProducto(indice) {
         sumas = round(sumas - subtotal[indice]);
         subtotal[indice] = 0;
+        lineas[indice] = null;
         mostrarTotales();
 
         $('#fila' + indice).remove();
@@ -362,6 +367,7 @@
 
         cont = 0;
         subtotal = [];
+        lineas = [];
         sumas = 0;
         iva = 0;
         total = 0;

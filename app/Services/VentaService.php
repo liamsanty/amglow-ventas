@@ -43,13 +43,10 @@ class VentaService
             ]);
 
             foreach ($lineas as $linea) {
-                // Bug conocido (punto 5): si el producto se repite, se guarda una sola línea
-                $venta->productos()->syncWithoutDetaching([
-                    $linea['producto_id'] => [
-                        'cantidad' => $linea['cantidad'],
-                        'precio_venta' => $linea['precio_venta'],
-                        'descuento' => $linea['descuento'],
-                    ],
+                $venta->productos()->attach($linea['producto_id'], [
+                    'cantidad' => $linea['cantidad'],
+                    'precio_venta' => $linea['precio_venta'],
+                    'descuento' => $linea['descuento'],
                 ]);
 
                 $producto = Producto::lockForUpdate()->findOrFail($linea['producto_id']);
@@ -86,6 +83,7 @@ class VentaService
 
     /**
      * Junta las columnas del formulario en líneas con el precio vigente y su subtotal.
+     * Si un producto viene en varias líneas, se suman en una sola (punto 5 de la revisión).
      *
      * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, descuento: array<int, mixed>}  $detalle
      * @return list<array{producto_id: int, cantidad: int, precio_venta: float, descuento: float, subtotal: float}>
@@ -103,8 +101,9 @@ class VentaService
         }
 
         $precios = $this->preciosVigentes($productoIds);
-        $lineas = [];
 
+        // producto_id => [cantidad, descuento] sumando las líneas repetidas
+        $agrupado = [];
         foreach ($productoIds as $i => $productoId) {
             if (! isset($precios[$productoId])) {
                 throw ValidationException::withMessages([
@@ -112,8 +111,14 @@ class VentaService
                 ]);
             }
 
-            $cantidad = (int) $cantidades[$i];
-            $descuento = round((float) ($descuentos[$i] ?? 0), 2);
+            $agrupado[$productoId] ??= ['cantidad' => 0, 'descuento' => 0.0];
+            $agrupado[$productoId]['cantidad'] += (int) $cantidades[$i];
+            $agrupado[$productoId]['descuento'] += round((float) ($descuentos[$i] ?? 0), 2);
+        }
+
+        $lineas = [];
+        foreach ($agrupado as $productoId => ['cantidad' => $cantidad, 'descuento' => $descuento]) {
+            $descuento = round($descuento, 2);
             $bruto = $cantidad * $precios[$productoId];
 
             if ($descuento > $bruto) {

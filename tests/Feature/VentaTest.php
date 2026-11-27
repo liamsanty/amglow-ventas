@@ -211,14 +211,32 @@ class VentaTest extends TestCase
         $this->assertSame(10, $producto->fresh()->stock);
     }
 
+    // Punto 5: el mismo producto en dos líneas guardaba una sola, pero el stock bajaba por ambas
     public function test_mismo_producto_dos_veces_cuadra_detalle_y_stock(): void
     {
-        $this->markTestSkipped('Bug conocido, punto 5 de la revisión: se activa al arreglarlo (Fase 1).');
-
         $producto = $this->crearProductoConPrecio(10, stock: 10);
-        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 2], [$producto, 3]]));
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 2, 1], [$producto, 3, 2]]))
+            ->assertSessionHas('success');
 
         $vendido = (int) \DB::table('producto_venta')->where('producto_id', $producto->id)->sum('cantidad');
-        $this->assertSame(10 - $vendido, $producto->fresh()->stock);
+        $this->assertSame(5, $vendido);
+        $this->assertSame(5, $producto->fresh()->stock);
+        $this->assertDatabaseHas('producto_venta', ['producto_id' => $producto->id, 'cantidad' => 5, 'descuento' => 3]);
+        $this->assertDatabaseCount('producto_venta', 1);
+
+        // (5 x 10 - 3) = 47 ; IVA 8,93
+        $this->assertEquals(55.93, Venta::sole()->total);
+    }
+
+    public function test_producto_repetido_revisa_stock_con_la_suma(): void
+    {
+        $producto = $this->crearProductoConPrecio(10, stock: 4);
+
+        // Cada línea alcanza sola, pero juntas piden 5
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 2], [$producto, 3]]))
+            ->assertSessionHas('error');
+
+        $this->assertSame(4, $producto->fresh()->stock);
+        $this->assertDatabaseCount('ventas', 0);
     }
 }
