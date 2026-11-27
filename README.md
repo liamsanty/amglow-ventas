@@ -100,6 +100,17 @@ php artisan serve
 
 6. Abrir http://localhost:8000 e iniciar sesión con un usuario de la base de datos.
 
+#### Instalación nueva, sin datos de ejemplo
+
+En vez del paso 5, con la base vacía:
+
+```bash
+php artisan migrate   # estructura, permisos y roles Administrador / Vendedor
+php artisan db:seed   # tipos de documento y de comprobante, moneda, empresa y el primer administrador
+```
+
+El administrador usa `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`; si no hay contraseña, `db:seed` genera una y la muestra una sola vez. Los datos de la empresa (los que salen en el PDF de la venta) quedan de ejemplo y se cambian en la tabla `empresa`. La caja se abre desde la app antes de la primera venta. `db:seed` se puede repetir sin duplicar nada.
+
 ### Pruebas automáticas
 
 Usan una base aparte, `venta_sis_test`, que se borra y se recrea en cada corrida (nunca la base de trabajo). Laravel la arma con `database/schema/mysql-schema.sql`.

@@ -220,4 +220,13 @@ return [
         // 'ExampleClass' => App\Example\ExampleClass::class,
     ])->toArray(),
 
+    /*
+    | Primer administrador de una instalación nueva (lo usa `php artisan db:seed`).
+    | Sin contraseña, el seeder genera una y la muestra una sola vez.
+    */
+
+    'admin' => [
+        'email' => env('ADMIN_EMAIL', 'admin@example.com'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
 ];
