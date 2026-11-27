@@ -26,7 +26,7 @@ class Compra extends Model
     public function productos(): BelongsToMany
     {
         return $this->belongsToMany(Producto::class)->withTimestamps()
-            ->withPivot('cantidad', 'precio_compra', 'fecha_vencimiento');
+            ->withPivot('cantidad', 'precio_compra', 'precio_venta');
     }
 
     public function user(): BelongsTo
