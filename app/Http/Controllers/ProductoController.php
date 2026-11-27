@@ -67,15 +67,7 @@ class ProductoController extends Controller
      */
     public function create(): View
     {
-        $marcas = Marca::join('caracteristicas as c', 'marcas.caracteristica_id', '=', 'c.id')
-            ->select('marcas.id as id', 'c.nombre as nombre')
-            ->where('c.estado', 1)
-            ->get();
-
-        $categorias = Categoria::join('caracteristicas as c', 'categorias.caracteristica_id', '=', 'c.id')
-            ->select('categorias.id as id', 'c.nombre as nombre')
-            ->where('c.estado', 1)
-            ->get();
+        [$marcas, $categorias] = $this->marcasYCategoriasActivas();
 
         return view('producto.create', compact('marcas', 'categorias'));
     }
@@ -123,15 +115,7 @@ class ProductoController extends Controller
      */
     public function edit(Producto $producto): View
     {
-        $marcas = Marca::join('caracteristicas as c', 'marcas.caracteristica_id', '=', 'c.id')
-            ->select('marcas.id as id', 'c.nombre as nombre')
-            ->where('c.estado', 1)
-            ->get();
-
-        $categorias = Categoria::join('caracteristicas as c', 'categorias.caracteristica_id', '=', 'c.id')
-            ->select('categorias.id as id', 'c.nombre as nombre')
-            ->where('c.estado', 1)
-            ->get();
+        [$marcas, $categorias] = $this->marcasYCategoriasActivas();
 
         return view('producto.edit', compact('producto', 'marcas', 'categorias'));
     }
@@ -202,5 +186,25 @@ class ProductoController extends Controller
         }
 
         return redirect()->route('productos.index')->with('success', $message);
+    }
+
+    /**
+     * Marcas y categorías activas (id y nombre) para los selects del formulario.
+     *
+     * @return array{0: \Illuminate\Database\Eloquent\Collection<int, Marca>, 1: \Illuminate\Database\Eloquent\Collection<int, Categoria>}
+     */
+    private function marcasYCategoriasActivas(): array
+    {
+        $marcas = Marca::join('caracteristicas as c', 'marcas.caracteristica_id', '=', 'c.id')
+            ->select('marcas.id as id', 'c.nombre as nombre')
+            ->where('c.estado', 1)
+            ->get();
+
+        $categorias = Categoria::join('caracteristicas as c', 'categorias.caracteristica_id', '=', 'c.id')
+            ->select('categorias.id as id', 'c.nombre as nombre')
+            ->where('c.estado', 1)
+            ->get();
+
+        return [$marcas, $categorias];
     }
 }
