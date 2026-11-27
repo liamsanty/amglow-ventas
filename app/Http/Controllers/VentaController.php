@@ -10,7 +10,6 @@ use App\Models\Venta;
 use App\Services\VentaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -37,25 +36,20 @@ class VentaController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): View
+    public function create(VentaService $ventas): View
     {
-        // traer la tabla compra prodcutos
-        $subquery = DB::table('compra_producto')
-            ->select('producto_id', DB::raw('MAX(created_at) as max_created_at'))
-            ->groupBy('producto_id');
+        // Una opción por producto, con el mismo precio que usará el servidor al guardar
+        // (punto 7: el join anterior repetía productos comprados varias veces a la misma hora)
+        $productos = Producto::where('estado', 1)
+            ->where('stock', '>', 0)
+            ->orderBy('nombre')
+            ->get(['id', 'codigo', 'nombre', 'stock']);
 
-        $productos = Producto::join('compra_producto as cpr', function ($join) use ($subquery) {
-            $join->on('cpr.producto_id', '=', 'productos.id')
-                ->whereIn('cpr.created_at', function ($query) use ($subquery) {
-                    $query->select('max_created_at')
-                        ->fromSub($subquery, 'subquery')
-                        ->whereRaw('subquery.producto_id = cpr.producto_id');
-                });
-        })
-            ->select('productos.nombre', 'productos.id', 'productos.stock', 'cpr.precio_venta')
-            ->where('productos.estado', 1)
-            ->where('productos.stock', '>', 0)
-            ->get();
+        $precios = $ventas->preciosVigentes($productos->pluck('id')->all());
+        $productos = $productos
+            ->filter(fn (Producto $p) => isset($precios[$p->id]))
+            ->each(fn (Producto $p) => $p->setAttribute('precio_venta', $precios[$p->id]))
+            ->values();
 
         $clientes = Cliente::whereHas('persona', function ($query) {
             $query->where('estado', 1);
