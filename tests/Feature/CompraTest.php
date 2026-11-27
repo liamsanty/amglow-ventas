@@ -181,13 +181,14 @@ class CompraTest extends TestCase
         $this->assertSame(1, (int) Compra::sole()->estado);
     }
 
+    // Punto 11 (error 500 por una columna que no existe) y 25 (faltaba el precio de venta)
     public function test_ver_compra(): void
     {
-        $this->markTestSkipped('Bug conocido, punto 11 de la revisión (error 500): se activa al arreglarlo (Fase 1).');
+        $producto = $this->crearProducto(nombre: 'Crema de manos');
+        $this->post(route('compras.store'), $this->datosCompra([[$producto, 3, '1500.5', '2750.25']]));
 
-        $producto = $this->crearProducto();
-        $this->post(route('compras.store'), $this->datosCompra([[$producto, 1]]));
-
-        $this->get(route('compras.show', Compra::sole()))->assertOk();
+        $this->get(route('compras.show', Compra::sole()))
+            ->assertOk()
+            ->assertSeeInOrder(['Crema de manos', '3', '1500.50', '2750.25']);
     }
 }
