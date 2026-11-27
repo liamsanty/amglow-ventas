@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Empresa;
 use App\Models\Venta;
+use App\Services\VentaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 
 class ExportPDFController extends Controller
 {
@@ -21,7 +21,7 @@ class ExportPDFController extends Controller
     {
         $id = Crypt::decrypt($request->id);
 
-        $venta = Venta::findOrfail($id);
+        $venta = Venta::with(['comprobante', 'cliente.persona.documento', 'productos', 'user'])->findOrFail($id);
 
         $empresa = Empresa::first();
 
@@ -35,31 +35,15 @@ class ExportPDFController extends Controller
 
     }
 
-    public function exportPdfVentaProducto(Request $request)
+    public function exportPdfVentaProducto(Request $request, VentaService $ventas)
     {
         $fecIni = $request->input('fecIni');
         $fecFin = $request->input('fecFin');
 
-        $query = DB::table('producto_venta as pv')
-            ->join('productos as p', 'p.id', '=', 'pv.producto_id')
-            ->join('ventas as v', 'v.id', '=', 'pv.venta_id')
-            ->when($fecFin, fn ($q) => $q->whereDate('v.created_at', '>=', $fecIni))
-            ->when($fecFin, fn ($q) => $q->whereDate('v.created_at', '<=', $fecFin))
-            ->select([
-                'pv.producto_id',
-                'p.nombre as producto',
-                DB::raw('SUM(pv.cantidad) as total_cantidad'),
-                DB::raw('SUM(pv.cantidad * pv.precio_venta) as total_bruto'),
-                DB::raw('SUM(pv.descuento) as total_descuento'),
-                DB::raw('SUM(pv.cantidad * pv.precio_venta) - SUM(pv.descuento) as total_neto'),
-            ])
-            ->groupBy('pv.producto_id', 'p.nombre')
-            ->orderByDesc('total_cantidad');
-
         $pdf = Pdf::loadView('repdf.reporte_ventaxproducto', [
             'fecIni' => $fecIni,
             'fecFin' => $fecFin,
-            'resumen' => $query->get(),
+            'resumen' => $ventas->resumenPorProducto($fecIni, $fecFin),
             'empresa' => Empresa::first(),
 
         ]);

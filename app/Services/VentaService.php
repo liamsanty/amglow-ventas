@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Producto;
 use App\Models\Venta;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -116,6 +117,33 @@ class VentaService
             ->pluck('precio_venta', 'producto_id')
             ->map(fn ($precio) => (float) $precio)
             ->all();
+    }
+
+    /**
+     * Unidades y montos vendidos por producto, solo de ventas activas (no anuladas),
+     * entre dos fechas opcionales (Y-m-d). Lo usan el reporte en pantalla y su PDF.
+     *
+     * @return Collection<int, \stdClass>
+     */
+    public function resumenPorProducto(?string $desde, ?string $hasta): Collection
+    {
+        return DB::table('producto_venta as pv')
+            ->join('productos as p', 'p.id', '=', 'pv.producto_id')
+            ->join('ventas as v', 'v.id', '=', 'pv.venta_id')
+            ->where('v.estado', 1)
+            ->when($desde, fn ($q) => $q->whereDate('v.fecha_hora', '>=', $desde))
+            ->when($hasta, fn ($q) => $q->whereDate('v.fecha_hora', '<=', $hasta))
+            ->select([
+                'pv.producto_id',
+                'p.nombre as producto',
+                DB::raw('SUM(pv.cantidad) as total_cantidad'),
+                DB::raw('SUM(pv.cantidad * pv.precio_venta) as total_bruto'),
+                DB::raw('SUM(pv.descuento) as total_descuento'),
+                DB::raw('SUM(pv.cantidad * pv.precio_venta) - SUM(pv.descuento) as total_neto'),
+            ])
+            ->groupBy('pv.producto_id', 'p.nombre')
+            ->orderByDesc('total_cantidad')
+            ->get();
     }
 
     /**

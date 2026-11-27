@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,16 @@ class Venta extends Model
     public function productos(): BelongsToMany
     {
         return $this->belongsToMany(Producto::class)->withTimestamps()
-            ->withPivot('cantidad', 'precio_venta');
+            ->withPivot('cantidad', 'precio_venta', 'descuento');
+    }
+
+    /**
+     * Suma de las líneas (cantidad × precio − descuento), sin IVA.
+     *
+     * @return Attribute<float, never>
+     */
+    protected function subtotal(): Attribute
+    {
+        return Attribute::get(fn () => round((float) $this->total - (float) $this->impuesto, 2));
     }
 }

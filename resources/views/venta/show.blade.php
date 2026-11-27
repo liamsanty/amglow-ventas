@@ -8,6 +8,7 @@
 @endpush
 
 @section('content')
+@php($pesos = fn ($valor) => '$'.number_format((float) $valor, 0, ',', '.'))
 <div class="container-fluid px-4">
     <h1 class="mt-4 text-center">Ver Venta</h1>
     <ol class="breadcrumb mb-4">
@@ -111,7 +112,7 @@
             </div>
         </div>
         <div class="col-sm-8">
-            <input id="input-impuesto" disabled type="text" class="form-control" value="{{ $venta->impuesto}}">
+            <input id="input-impuesto" disabled type="text" class="form-control" value="{{ $pesos($venta->impuesto) }}">
         </div>
     </div>
 
@@ -141,13 +142,13 @@
                             {{$item->pivot->cantidad}}
                         </td>
                         <td>
-                            {{$item->pivot->precio_venta}}
+                            {{ $pesos($item->pivot->precio_venta) }}
                         </td>
                         <td>
-                            {{$item->pivot->descuento}}
+                            {{ $pesos($item->pivot->descuento) }}
                         </td>
-                        <td class="td-subtotal">
-                            {{($item->pivot->cantidad) * ($item->pivot->precio_venta) - ($item->pivot->descuento)}}
+                        <td>
+                            {{ $pesos($item->pivot->cantidad * $item->pivot->precio_venta - $item->pivot->descuento) }}
                         </td>
                     </tr>
                     @endforeach
@@ -158,15 +159,15 @@
                     </tr>
                     <tr>
                         <th colspan="4">Sumas:</th>
-                        <th id="th-suma"></th>
+                        <th>{{ $pesos($venta->subtotal) }}</th>
                     </tr>
                     <tr>
                         <th colspan="4">IVA:</th>
-                        <th id="th-iva"></th>
+                        <th>{{ $pesos($venta->impuesto) }}</th>
                     </tr>
                     <tr>
                         <th colspan="4">Total:</th>
-                        <th id="th-total"></th>
+                        <th>{{ $pesos($venta->total) }}</th>
                     </tr>
                 </tfoot>
             </table>
@@ -176,45 +177,3 @@
 
 </div>
 @endsection
-
-@push('js')
-<script>
-    let filasSubtotal = document.getElementsByClassName('td-subtotal');
-    let cont = 0;
-    let impuesto = $('#input-impuesto').val();
-
-    $(document).ready(function() {
-        calcularValores();
-
-        formatearValoresTabla();
-    });
-
-    function calcularValores() {
-        for (let i = 0; i < filasSubtotal.length; i++) {
-            cont += parseFloat(filasSubtotal[i].innerHTML);
-        }
-
-        $('#th-suma').html('$' + new Intl.NumberFormat('de-DE').format(cont));
-        $('#th-iva').html('$' + new Intl.NumberFormat('de-DE').format(impuesto));
-        $('#th-total').html('$' + new Intl.NumberFormat('de-DE').format(cont + parseFloat(impuesto)));
-    }
-
-    function formatearValoresTabla() {
-        let filas = document.querySelectorAll('#tabla-detalle tbody tr');
-        let columnas = document.querySelectorAll('#tabla-detalle tbody tr td');
-
-        for (let i = 0; i < filas.length; i++) {
-            let celdas = filas[i].querySelectorAll('td');
-
-            for (let j = 1; j < celdas.length; j++) {
-                let valor = celdas[j].innerHTML;
-
-                if (!isNaN(valor) && valor !== '') {
-                    celdas[j].innerHTML = new Intl.NumberFormat('de-DE').format(parseFloat(valor));
-                }
-            }
-        }
-    }
-</script>
-
-@endpush
