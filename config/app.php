@@ -221,6 +221,13 @@ return [
     ])->toArray(),
 
     /*
+    | En el hosting el SSL lo maneja el proxy: con FORCE_HTTPS=true los enlaces
+    | que genera la app salen con https.
+    */
+
+    'force_https' => (bool) env('FORCE_HTTPS', false),
+
+    /*
     | Primer administrador de una instalación nueva (lo usa `php artisan db:seed`).
     | Sin contraseña, el seeder genera una y la muestra una sola vez.
     */

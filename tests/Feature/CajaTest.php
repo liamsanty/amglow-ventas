@@ -128,6 +128,16 @@ class CajaTest extends TestCase
             ->assertSee('Abierta');
     }
 
+    /** Punto 42: cerrar caja confirma con un modal, no con confirm() del navegador. */
+    public function test_cerrar_caja_confirma_con_modal(): void
+    {
+        $this->get(route('cajas.show', $this->cajaId))
+            ->assertOk()
+            ->assertDontSee('confirm(', false)
+            ->assertSee('data-bs-target="#modal-cerrar-caja"', false)
+            ->assertSee('form="form-cerrar-caja"', false);
+    }
+
     public function test_vendedor_puede_abrir_y_cerrar_caja(): void
     {
         $this->cerrarCajaDePrueba();

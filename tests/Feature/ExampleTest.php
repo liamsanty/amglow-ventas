@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 // use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Http\Requests\LoginRequest;
-use Illuminate\Support\Facades\URL;
+use App\Providers\AppServiceProvider;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -47,7 +47,9 @@ class ExampleTest extends TestCase
      */
     public function test_force_https_generates_https_links(): void
     {
-        URL::forceScheme('https');
+        // Punto 38: se lee de config (sigue funcionando con config:cache)
+        config(['app.force_https' => true]);
+        (new AppServiceProvider($this->app))->boot();
 
         $this->assertStringStartsWith('https://', route('login'));
     }
