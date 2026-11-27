@@ -1,0 +1,69 @@
+# Despliegue a staging (https://amglow-staging.infinityfreeapp.com).
+# Solo en el repo de trabajo (dev): cuando las pruebas pasan en develop,
+# se sube por FTP lo que cambió, incluida vendor/ (instalada aquí sin
+# paquetes de desarrollo). La primera vez sube todo; después, solo diferencias.
+# No sube .env ni storage/: el servidor conserva los suyos.
+# Las migraciones nuevas las aplica la app sola (AUTO_MIGRATE=true en su .env).
+name: Desplegar en staging
+
+on:
+  workflow_run:
+    workflows: [Pruebas]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'daflorezs/amglow-ventas-dev' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://amglow-staging.infinityfreeapp.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # El commit que pasó las pruebas (o develop si se lanza a mano)
+          ref: ${{ github.event.workflow_run.head_sha || 'develop' }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql, gd, zip, bcmath
+          coverage: none
+
+      - name: Instalar dependencias de producción
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+
+      - name: Subir por FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.STAGING_FTP_SERVER }}
+          username: ${{ secrets.STAGING_FTP_USERNAME }}
+          password: ${{ secrets.STAGING_FTP_PASSWORD }}
+          protocol: ftp
+          server-dir: /htdocs/
+          timeout: 120000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            node_modules/**
+            tests/**
+            storage/**
+            public/storage/**
+            bootstrap/cache/*.php
+            .env
+            .env.*
+            database/sistema_ventas.sql
+            database/schema/**
+            phpunit.xml
+            README.md
+            docker/**
+            docker-compose.yml
