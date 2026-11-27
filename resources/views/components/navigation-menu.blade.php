@@ -48,7 +48,7 @@
                 </a>
                 @endcan
 
-                @canany(['ver-venta', 'crear-venta', 'ver-compra', 'crear-compra'])
+                @canany(['ver-venta', 'crear-venta', 'ver-compra', 'crear-compra', 'ver-inventario'])
                 <div class="sb-sidenav-menu-heading">Procesos</div>
                 @endcanany
 
@@ -91,6 +91,13 @@
                     </nav>
                 </div>
                 @endcanany
+
+                @can('ver-inventario')
+                <a class="nav-link" href="{{ route('inventario.index') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+                    Inventario
+                </a>
+                @endcan
 
                 @canany(['ver-rol', 'ver-usuario'])
                 <div class="sb-sidenav-menu-heading">ROLES Y PERMISOS</div>

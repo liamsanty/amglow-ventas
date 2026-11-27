@@ -3,74 +3,62 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
-use App\Models\Ubicacione;
-use Illuminate\Contracts\View\View;
+use App\Services\KardexService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
+/**
+ * Inventario (punto 14 de la revisión): existencias valorizadas, kardex de cada
+ * producto y ajustes manuales de stock.
+ */
 class InventarioController extends Controller
 {
     public function __construct()
     {
-        // Módulo sin terminar (punto 14): por ahora, quien edita productos
-        $this->middleware('permission:editar-producto');
+        $this->middleware('permission:ver-inventario')->only(['index', 'kardex']);
+        $this->middleware('permission:ajustar-inventario')->only(['ajuste', 'guardarAjuste']);
     }
 
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(KardexService $kardex): View
     {
-        //
+        $productos = Producto::with('marca.caracteristica')->orderBy('nombre')->get();
+
+        $costos = $kardex->costosActuales($productos->pluck('id')->all());
+        $productos->each(function (Producto $p) use ($costos) {
+            $p->setAttribute('costo', $costos[$p->id] ?? 0);
+            $p->setAttribute('valor', $p->stock * ($costos[$p->id] ?? 0));
+        });
+
+        $valorTotal = $productos->sum('valor');
+
+        return view('inventario.index', compact('productos', 'valorTotal'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create(Request $request): View
+    public function kardex(Producto $producto): View
     {
-        $producto = Producto::findOrfail($request->producto_id);
-        $ubicaicones = Ubicacione::all();
+        $movimientos = $producto->kardex()->with('user')->orderByDesc('id')->get();
 
-        return view('inventario.create', compact('producto', 'ubicacicones'));
+        return view('inventario.kardex', compact('producto', 'movimientos'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function ajuste(Producto $producto): View
     {
-        //
+        return view('inventario.ajuste', compact('producto'));
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function guardarAjuste(Request $request, Producto $producto, KardexService $kardex): RedirectResponse
     {
-        //
-    }
+        $datos = $request->validate([
+            'sentido' => 'required|in:entrada,salida',
+            'cantidad' => 'required|integer|min:1|max:1000000',
+            'motivo' => 'required|string|max:150',
+        ], [], [
+            'sentido' => 'tipo de ajuste',
+        ]);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
+        $kardex->ajustar($producto, $datos['sentido'], (int) $datos['cantidad'], 'Ajuste: '.$datos['motivo']);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return redirect()->route('inventario.kardex', $producto)->with('success', 'Ajuste registrado');
     }
 }
