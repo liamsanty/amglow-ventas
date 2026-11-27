@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVentaRequest;
-use App\Models\Caja;
 use App\Models\Cliente;
 use App\Models\Comprobante;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Services\VentaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,46 +67,15 @@ class VentaController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreVentaRequest $request): RedirectResponse
+    public function store(StoreVentaRequest $request, VentaService $ventas): RedirectResponse
     {
         try {
-            DB::transaction(function () use ($request) {
-
-                $caja = Caja::where('nombre', 'CAJ01SUC01')->firstOrFail();
-
-                $venta = Venta::create($request->validated());
-                $venta->total *= 1000;
-                $venta->impuesto *= 1000;
-                $venta->caja_id = $caja->id;
-                $venta->save();
-
-                $arrayProducto_id = $request->get('arrayidproducto', []);
-                $arrayCantidad = $request->get('arraycantidad', []);
-                $arrayPrecioVenta = $request->get('arrayprecioventa', []);
-                $arrayDescuento = $request->get('arraydescuento', []);
-
-                $sizeArray = count($arrayProducto_id);
-
-                for ($i = 0; $i < $sizeArray; $i++) {
-
-                    $venta->productos()->syncWithoutDetaching([
-                        $arrayProducto_id[$i] => [
-                            'cantidad' => $arrayCantidad[$i],
-                            'precio_venta' => $arrayPrecioVenta[$i],
-                            'descuento' => $arrayDescuento[$i],
-                        ],
-                    ]);
-
-                    $producto = Producto::findOrFail($arrayProducto_id[$i]);
-
-                    $cantidad = (int) $arrayCantidad[$i];
-                    if ($producto->stock < $cantidad) {
-                        throw new \Exception("Stock insuficiente para producto ID {$producto->id}");
-                    }
-
-                    $producto->decrement('stock', $cantidad);
-                }
-            });
+            $ventas->registrar($request->validated(), [
+                'producto_id' => $request->get('arrayidproducto', []),
+                'cantidad' => $request->get('arraycantidad', []),
+                'precio_venta' => $request->get('arrayprecioventa', []),
+                'descuento' => $request->get('arraydescuento', []),
+            ]);
 
             return redirect()->route('ventas.index')->with('success', 'Venta exitosa');
 
