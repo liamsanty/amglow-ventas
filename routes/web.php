@@ -42,7 +42,10 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::resource('users', UserController::class)->except('show');
     Route::resource('roles', RoleController::class)->except('show');
     // Route::resource('profiles',profileController::class )->only('index', 'update');
-    Route::resource('inventario', InventarioController::class);
+    Route::get('inventario', [InventarioController::class, 'index'])->name('inventario.index');
+    Route::get('inventario/{producto}/kardex', [InventarioController::class, 'kardex'])->name('inventario.kardex');
+    Route::get('inventario/{producto}/ajuste', [InventarioController::class, 'ajuste'])->name('inventario.ajuste');
+    Route::post('inventario/{producto}/ajuste', [InventarioController::class, 'guardarAjuste'])->name('inventario.guardarAjuste');
 
     Route::post('/ventas/date', [VentaController::class, 'showByDateRange'])->name('venta.showByDateRange');
 

@@ -13,6 +13,8 @@ class VentaService
     /** Porcentaje de IVA que se cobra en cada venta. */
     public const IVA = 19;
 
+    public function __construct(private KardexService $kardex) {}
+
     /**
      * Registra una venta con su detalle y descuenta el stock, todo en una transacción.
      *
@@ -54,7 +56,7 @@ class VentaService
                     throw new \Exception("Stock insuficiente para producto ID {$producto->id}");
                 }
 
-                $producto->decrement('stock', $linea['cantidad']);
+                $this->kardex->salida($producto->id, $linea['cantidad'], KardexService::VENTA, "Venta {$venta->numero_comprobante}");
             }
 
             return $venta;
@@ -79,7 +81,12 @@ class VentaService
                 ->get(['producto_id', 'cantidad']);
 
             foreach ($detalle as $linea) {
-                Producto::whereKey($linea->producto_id)->increment('stock', (int) $linea->cantidad);
+                $this->kardex->entrada(
+                    (int) $linea->producto_id,
+                    (int) $linea->cantidad,
+                    KardexService::ANULACION_VENTA,
+                    "Anulación de la venta {$venta->numero_comprobante}"
+                );
             }
 
             $venta->update(['estado' => 0]);

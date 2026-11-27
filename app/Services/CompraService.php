@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class CompraService
 {
+    public function __construct(private KardexService $kardex) {}
+
     /**
      * Registra una compra con su detalle y suma el stock, todo en una transacción
      * (punto 9 de la revisión): si algo falla no queda nada guardado.
@@ -35,7 +37,13 @@ class CompraService
 
             foreach ($lineas as $productoId => $linea) {
                 $compra->productos()->attach($productoId, $linea);
-                Producto::whereKey($productoId)->increment('stock', $linea['cantidad']);
+                $this->kardex->entrada(
+                    $productoId,
+                    $linea['cantidad'],
+                    KardexService::COMPRA,
+                    "Compra {$compra->numero_comprobante}",
+                    $linea['precio_compra']
+                );
             }
 
             return $compra;
@@ -60,7 +68,7 @@ class CompraService
 
             $detalle = DB::table('compra_producto')
                 ->where('compra_id', $compra->id)
-                ->get(['producto_id', 'cantidad']);
+                ->get(['producto_id', 'cantidad', 'precio_compra']);
 
             foreach ($detalle as $linea) {
                 $producto = Producto::lockForUpdate()->findOrFail($linea->producto_id);
@@ -71,7 +79,13 @@ class CompraService
                     );
                 }
 
-                $producto->decrement('stock', (int) $linea->cantidad);
+                $this->kardex->salida(
+                    $producto->id,
+                    (int) $linea->cantidad,
+                    KardexService::ANULACION_COMPRA,
+                    "Anulación de la compra {$compra->numero_comprobante}",
+                    (float) $linea->precio_compra
+                );
             }
 
             $compra->update(['estado' => 0]);
