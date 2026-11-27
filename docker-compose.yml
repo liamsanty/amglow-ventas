@@ -2,6 +2,7 @@
 # App:  http://localhost:8090
 # Base: localhost:3310 (root / root, base venta_sis)
 # La primera vez la base se carga sola desde database/sistema_ventas.sql
+# y se crea la base vacía venta_sis_test para las pruebas
 # (para usar otro respaldo, crear docker-compose.override.yml; no va en git).
 # Para empezar de cero: docker compose down -v
 services:
@@ -42,6 +43,7 @@ services:
     volumes:
       - amglow-db:/var/lib/mysql
       - ./database/sistema_ventas.sql:/docker-entrypoint-initdb.d/01-venta_sis.sql:ro
+      - ./docker/crear-base-pruebas.sql:/docker-entrypoint-initdb.d/02-crear-base-pruebas.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

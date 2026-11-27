@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Solo en el repo del cliente; en el repo de trabajo (dev) no corre
+    if: github.repository == 'liamsanty/amglow-ventas'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +41,7 @@ jobs:
             .env
             .env.*
             database/sistema_ventas.sql
+            database/schema/**
             phpunit.xml
             README.md
             docker/**
