@@ -26,7 +26,7 @@
         <h1 style="text-align: center;">{{$empresa->nombre}}</h1>
         <div style="padding: 20px; margin: 0px;">
             <p style="padding: 0;">
-                <strong>RUC N°:     </strong> {{$empresa->ruc}} <br>
+                <strong>NIT:        </strong> {{$empresa->ruc}} <br>
                 <strong>Dirección:  </strong> {{strtoupper($empresa->direccion)}} - {{strtoupper($empresa->ubicacion)}} <br>
                 <strong>Telefono:   </strong> {{$empresa->telefono ?? ''}}<br>
                 <strong>Correo :    </strong> {{$empresa->correo ?? ''}}

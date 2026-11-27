@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateProductoRequest;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Producto;
+use App\Services\VentaService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,32 +37,16 @@ class ProductoController extends Controller
         return view('producto.index', compact('productos', 'resumen', 'fechas'));
     }
 
-    public function reporte_productos(Request $request)
+    public function reporte_productos(Request $request, VentaService $ventas): View
     {
         $fecIni = $request->input('fecIni');
         $fecFin = $request->input('fecFin');
-
-        $query = DB::table('producto_venta as pv')
-            ->join('productos as p', 'p.id', '=', 'pv.producto_id')
-            ->join('ventas as v', 'v.id', '=', 'pv.venta_id')
-            ->when($fecIni, fn ($q) => $q->whereDate('v.created_at', '>=', $fecIni))
-            ->when($fecFin, fn ($q) => $q->whereDate('v.created_at', '<=', $fecFin))
-            ->select([
-                'pv.producto_id',
-                'p.nombre as producto',
-                DB::raw('SUM(pv.cantidad) as total_cantidad'),
-                DB::raw('SUM(pv.cantidad * pv.precio_venta) as total_bruto'),
-                DB::raw('SUM(pv.descuento) as total_descuento'),
-                DB::raw('SUM(pv.cantidad * pv.precio_venta) - SUM(pv.descuento) as total_neto'),
-            ])
-            ->groupBy('pv.producto_id', 'p.nombre')
-            ->orderByDesc('total_cantidad');
 
         $fechas = [
             'fecIni' => $fecIni,
             'fecFin' => $fecFin,
         ];
-        $resumen = $query->get();
+        $resumen = $ventas->resumenPorProducto($fecIni, $fecFin);
         $productos = Producto::with(['categorias.caracteristica', 'marca.caracteristica'])->latest()->get();
 
         return view('producto.index', compact('productos', 'resumen', 'fechas'));

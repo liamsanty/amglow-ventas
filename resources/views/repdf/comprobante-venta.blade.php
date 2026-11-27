@@ -92,16 +92,17 @@
 </style>
 
 <body>
+    @php($pesos = fn ($valor) => '$'.number_format((float) $valor, 0, ',', '.'))
     <div>
         <div class="header">
-            <h3 style="text-align:center;">{{ strtoupper($venta->comprobante->nombre) }}</h3>
+            <h3 style="text-align:center;">{{ strtoupper($venta->comprobante->tipo_comprobante) }}</h3>
             <h2 style="text-align:center;">N° {{ $venta->numero_comprobante }}</h2>
             <hr>
         </div>
         <h1 style="text-align: center;">{{$empresa->nombre}}</h1>
         <div style="padding: 20px; margin: 0px;">
             <p style="padding: 0;">
-                <strong>RUC N°:     </strong> {{$empresa->ruc}} <br>
+                <strong>NIT:        </strong> {{$empresa->ruc}} <br>
                 <strong>Dirección:  </strong> {{strtoupper($empresa->direccion)}} - {{strtoupper($empresa->ubicacion)}} <br>
                 <strong>Telefono:   </strong> {{$empresa->telefono ?? ''}}<br>
                 <strong>Correo :    </strong> {{$empresa->correo ?? ''}}
@@ -129,10 +130,10 @@
         <thead>
             <tr>
                 <th>Cant.</th>
-                <th>Descripcion</th>
+                <th>Descripción</th>
                 <th>Unidad</th>
+                <th>Descuento</th>
                 <th>Neto</th>
-                {{-- <th>Total</th> --}}
             </tr>
         </thead>
         <tbody>
@@ -141,8 +142,9 @@
                 <td>{{$detalle->pivot->cantidad}}</td>
                 {{-- <td>{{$detalle->presentacione->sigla}}</td> --}}
                 <td>{{$detalle->nombre}}</td>
-                <td>{{$detalle->pivot->precio_venta}}</td>
-                <td>{{$detalle->pivot->cantidad * $detalle->pivot->precio_venta }}</td>
+                <td>{{ $pesos($detalle->pivot->precio_venta) }}</td>
+                <td>{{ $pesos($detalle->pivot->descuento) }}</td>
+                <td>{{ $pesos($detalle->pivot->cantidad * $detalle->pivot->precio_venta - $detalle->pivot->descuento) }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -150,10 +152,10 @@
 
     <div class="datos">
         <p style="padding: 20px;">
-            <strong>Subtotal:</strong> {{$venta->subtotal}} {{$empresa->divisa->simbolo}} <br>
-            <strong>{{$empresa->abreviatura_impuesto}}: </strong>{{$venta->impuesto}} {{$empresa->divisa->simbolo}} <br>
-            <strong>Total:</strong> {{$venta->total}} {{$empresa->divisa->simbolo}} <br>
-            <strong>Modalidad de pago: Efectivo</strong><br>
+            <strong>Subtotal:</strong> {{ $pesos($venta->subtotal) }} <br>
+            <strong>{{ $empresa->abreviatura_impuesto ?? 'IVA' }}: </strong>{{ $pesos($venta->impuesto) }} <br>
+            <strong>Total:</strong> {{ $pesos($venta->total) }} <br>
+            <strong>Modalidad de pago:</strong> {{ \App\Services\CajaService::METODOS[$venta->metodo_pago] ?? 'Efectivo' }}<br>
             <strong>Cajero:</strong>{{$venta->user->empleado->razon_social ?? $venta->user->name}} <br>
         </p>
     </div>

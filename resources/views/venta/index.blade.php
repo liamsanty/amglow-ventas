@@ -114,10 +114,10 @@
                                             </div>
                                         </td>
                                         <td>
-
+                                            {{ $item->user?->name }}
                                         </td>
                                         <td>
-                                            ${{ number_format($item->total, 0, '.', '.') }}
+                                            ${{ number_format($item->total, 0, ',', '.') }}
                                         </td>
                                         <td>
                                             <div class="d-flex gap-2" role="group"
