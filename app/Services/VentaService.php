@@ -6,58 +6,131 @@ use App\Models\Caja;
 use App\Models\Producto;
 use App\Models\Venta;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class VentaService
 {
+    /** Porcentaje de IVA que se cobra en cada venta. */
+    public const IVA = 19;
+
     /**
      * Registra una venta con su detalle y descuenta el stock, todo en una transacción.
      *
-     * $datos son los datos validados de la venta; $detalle trae las columnas del
-     * detalle tal como llegan del formulario (mismo índice = misma línea).
+     * El precio de cada producto, el IVA y el total los calcula el servidor: lo que
+     * mande el navegador en esos campos no se usa. Solo se toman del formulario el
+     * producto, la cantidad y el descuento de cada línea (mismo índice = misma línea).
      *
-     * @param  array<string, mixed>  $datos
-     * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, precio_venta: array<int, mixed>, descuento: array<int, mixed>}  $detalle
+     * @param  array<string, mixed>  $datos  datos validados de la venta (sin total ni impuesto)
+     * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, descuento: array<int, mixed>}  $detalle
      *
      * @throws \Throwable Si falta stock o algo falla; en ese caso no queda nada guardado.
      */
-    public function registrar(array $datos, array $detalle): Venta
+    public function registrar(array $datos, int $userId, array $detalle): Venta
     {
-        return DB::transaction(function () use ($datos, $detalle) {
+        $lineas = $this->armarLineas($detalle);
+
+        return DB::transaction(function () use ($datos, $userId, $lineas) {
             $caja = Caja::where('nombre', 'CAJ01SUC01')->firstOrFail();
 
-            $venta = Venta::create($datos);
-            // Bug conocido (punto 1 de la revisión): multiplica por 1000
-            $venta->total *= 1000;
-            $venta->impuesto *= 1000;
-            $venta->caja_id = $caja->id;
-            $venta->save();
+            $sumas = array_sum(array_column($lineas, 'subtotal'));
+            $impuesto = round($sumas * self::IVA / 100, 2);
 
-            $productoIds = $detalle['producto_id'];
-            $cantidades = $detalle['cantidad'];
-            $preciosVenta = $detalle['precio_venta'];
-            $descuentos = $detalle['descuento'];
+            $venta = Venta::create($datos + [
+                'user_id' => $userId,
+                'caja_id' => $caja->id,
+                'impuesto' => $impuesto,
+                'total' => round($sumas + $impuesto, 2),
+            ]);
 
-            for ($i = 0; $i < count($productoIds); $i++) {
+            foreach ($lineas as $linea) {
                 // Bug conocido (punto 5): si el producto se repite, se guarda una sola línea
                 $venta->productos()->syncWithoutDetaching([
-                    $productoIds[$i] => [
-                        'cantidad' => $cantidades[$i],
-                        'precio_venta' => $preciosVenta[$i],
-                        'descuento' => $descuentos[$i],
+                    $linea['producto_id'] => [
+                        'cantidad' => $linea['cantidad'],
+                        'precio_venta' => $linea['precio_venta'],
+                        'descuento' => $linea['descuento'],
                     ],
                 ]);
 
-                $producto = Producto::findOrFail($productoIds[$i]);
-
-                $cantidad = (int) $cantidades[$i];
-                if ($producto->stock < $cantidad) {
+                $producto = Producto::lockForUpdate()->findOrFail($linea['producto_id']);
+                if ($producto->stock < $linea['cantidad']) {
                     throw new \Exception("Stock insuficiente para producto ID {$producto->id}");
                 }
 
-                $producto->decrement('stock', $cantidad);
+                $producto->decrement('stock', $linea['cantidad']);
             }
 
             return $venta;
         });
+    }
+
+    /**
+     * Precio de venta vigente de cada producto: el de su compra más reciente.
+     *
+     * @param  array<int, int>  $productoIds
+     * @return array<int, float> producto_id => precio
+     */
+    public function preciosVigentes(array $productoIds): array
+    {
+        $ultimas = DB::table('compra_producto')
+            ->selectRaw('MAX(id)')
+            ->whereIn('producto_id', $productoIds)
+            ->groupBy('producto_id');
+
+        return DB::table('compra_producto')
+            ->whereIn('id', $ultimas)
+            ->pluck('precio_venta', 'producto_id')
+            ->map(fn ($precio) => (float) $precio)
+            ->all();
+    }
+
+    /**
+     * Junta las columnas del formulario en líneas con el precio vigente y su subtotal.
+     *
+     * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, descuento: array<int, mixed>}  $detalle
+     * @return list<array{producto_id: int, cantidad: int, precio_venta: float, descuento: float, subtotal: float}>
+     *
+     * @throws ValidationException
+     */
+    private function armarLineas(array $detalle): array
+    {
+        $productoIds = array_map('intval', array_values($detalle['producto_id']));
+        $cantidades = array_values($detalle['cantidad']);
+        $descuentos = array_values($detalle['descuento']);
+
+        if ($productoIds === []) {
+            throw ValidationException::withMessages(['arrayidproducto' => 'La venta no tiene productos.']);
+        }
+
+        $precios = $this->preciosVigentes($productoIds);
+        $lineas = [];
+
+        foreach ($productoIds as $i => $productoId) {
+            if (! isset($precios[$productoId])) {
+                throw ValidationException::withMessages([
+                    'arrayidproducto' => "El producto ID {$productoId} no tiene precio de venta (no se ha comprado).",
+                ]);
+            }
+
+            $cantidad = (int) $cantidades[$i];
+            $descuento = round((float) ($descuentos[$i] ?? 0), 2);
+            $bruto = $cantidad * $precios[$productoId];
+
+            if ($descuento > $bruto) {
+                throw ValidationException::withMessages([
+                    'arraydescuento' => "El descuento del producto ID {$productoId} es mayor que su valor.",
+                ]);
+            }
+
+            $lineas[] = [
+                'producto_id' => $productoId,
+                'cantidad' => $cantidad,
+                'precio_venta' => $precios[$productoId],
+                'descuento' => $descuento,
+                'subtotal' => round($bruto - $descuento, 2),
+            ];
+        }
+
+        return $lineas;
     }
 }
