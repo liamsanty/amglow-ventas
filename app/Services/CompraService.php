@@ -9,58 +9,60 @@ use Illuminate\Support\Facades\DB;
 class CompraService
 {
     /**
-     * Registra una compra con su detalle y suma el stock.
+     * Registra una compra con su detalle y suma el stock, todo en una transacción
+     * (punto 9 de la revisión): si algo falla no queda nada guardado.
      *
-     * Bug conocido (punto 9 de la revisión): no usa transacción, así que si falla
-     * a mitad de camino la compra queda guardada a medias. Se arregla en la Fase 1.
+     * Los precios llegan como números sin formato ("1500.5"); el total lo calcula
+     * el servidor con cantidad x precio de compra. Las compras no llevan IVA.
+     * Si un producto viene en varias líneas se suman en una, con el último precio.
      *
-     * $datos son los datos validados de la compra; $detalle trae las columnas del
-     * detalle tal como llegan del formulario (mismo índice = misma línea).
-     *
-     * @param  array<string, mixed>  $datos
+     * @param  array<string, mixed>  $datos  datos validados de la cabecera (sin total ni impuesto)
      * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, precio_compra: array<int, mixed>, precio_venta: array<int, mixed>}  $detalle
+     *
+     * @throws \Throwable
      */
     public function registrar(array $datos, array $detalle): Compra
     {
-        $datos['total'] = $this->aNumero($datos['total']);
-        $datos['impuesto'] = (float) $datos['impuesto'] * 1000;
+        $lineas = $this->armarLineas($detalle);
 
-        $compra = Compra::create($datos);
+        return DB::transaction(function () use ($datos, $lineas) {
+            $total = array_sum(array_map(fn ($l) => $l['cantidad'] * $l['precio_compra'], $lineas));
 
-        $productoIds = $detalle['producto_id'];
-        $cantidades = $detalle['cantidad'];
-        $preciosCompra = $detalle['precio_compra'];
-        $preciosVenta = $detalle['precio_venta'];
-
-        for ($i = 0; $i < count($productoIds); $i++) {
-            $compra->productos()->syncWithoutDetaching([
-                $productoIds[$i] => [
-                    'cantidad' => (int) $cantidades[$i],
-                    'precio_compra' => $this->aNumero($preciosCompra[$i]),
-                    'precio_venta' => $this->aNumero($preciosVenta[$i]),
-                ],
+            $compra = Compra::create($datos + [
+                'impuesto' => 0,
+                'total' => round($total, 2),
             ]);
 
-            $producto = Producto::findOrFail($productoIds[$i]);
+            foreach ($lineas as $productoId => $linea) {
+                $compra->productos()->attach($productoId, $linea);
+                Producto::whereKey($productoId)->increment('stock', $linea['cantidad']);
+            }
 
-            DB::table('productos')
-                ->where('id', $producto->id)
-                ->update([
-                    'stock' => $producto->stock + (int) $cantidades[$i],
-                ]);
-        }
-
-        return $compra;
+            return $compra;
+        });
     }
 
     /**
-     * Convierte un valor con formato "1.500,5" a número.
-     *
-     * Bug conocido (punto 8): toma siempre el punto como separador de miles,
-     * así que "1500.5" queda en 15005.
+     * @param  array{producto_id: array<int, mixed>, cantidad: array<int, mixed>, precio_compra: array<int, mixed>, precio_venta: array<int, mixed>}  $detalle
+     * @return array<int, array{cantidad: int, precio_compra: float, precio_venta: float}> producto_id => línea
      */
-    private function aNumero(mixed $valor): float
+    private function armarLineas(array $detalle): array
     {
-        return (float) str_replace(',', '.', str_replace('.', '', (string) $valor));
+        $productoIds = array_values($detalle['producto_id']);
+        $cantidades = array_values($detalle['cantidad']);
+        $preciosCompra = array_values($detalle['precio_compra']);
+        $preciosVenta = array_values($detalle['precio_venta']);
+
+        $lineas = [];
+        foreach ($productoIds as $i => $productoId) {
+            $productoId = (int) $productoId;
+            $lineas[$productoId] = [
+                'cantidad' => ($lineas[$productoId]['cantidad'] ?? 0) + (int) $cantidades[$i],
+                'precio_compra' => round((float) $preciosCompra[$i], 2),
+                'precio_venta' => round((float) $preciosVenta[$i], 2),
+            ];
+        }
+
+        return $lineas;
     }
 }

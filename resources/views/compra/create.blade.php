@@ -25,8 +25,8 @@
         <li class="breadcrumb-item active">Crear Compra</li>
     </ol>
 </div>
-<!-- 
-Si se genera algún error de validacion, se muestra un mensaje de alerta con la lista de errores.
+{{-- Errores de validación (punto 12) --}}
+
 @if ($errors->any())
   <div class="alert alert-danger">
     <ul class="mb-0">
@@ -35,7 +35,7 @@ Si se genera algún error de validacion, se muestra un mensaje de alerta con la 
       @endforeach
     </ul>
   </div>
-@endif -->
+@endif
 
 <form action="{{ route('compras.store') }}" method="post">
     @csrf
@@ -113,7 +113,7 @@ Si se genera algún error de validacion, se muestra un mensaje de alerta con la 
                                         <tr>
                                             <th></th>
                                             <th colspan="4">Total</th>
-                                            <th colspan="2"> <input type="hidden" name="total" value="0" id="inputTotal"> <span id="total">0</span></th>
+                                            <th colspan="2"><span id="total">0</span></th>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -171,7 +171,7 @@ Si se genera algún error de validacion, se muestra un mensaje de alerta con la 
 
                         <div class="col-md-6 mb-2">
                             <label for="impuesto" class="form-label">IVA:</label>
-                            <input readonly="text" name="impuesto" id="impuesto" value="0%" class="form-control border-success">
+                            <input readonly type="text" id="impuesto" value="0%" class="form-control border-success">
                             @error('impuesto')
                             <small class="text-danger">{{ '*'.$message }}</small>
                             @enderror
@@ -270,7 +270,6 @@ Si se genera algún error de validacion, se muestra un mensaje de alerta con la 
         // $('#iva').html(iva);
         $('#total').html(total);
         // $('#impuesto').val(impuesto + '%');
-        $('#inputTotal').val(total);
 
         limpiarCampos();
         disableButtons();
@@ -298,35 +297,25 @@ Si se genera algún error de validacion, se muestra un mensaje de alerta con la 
                 if (parseFloat(precioVenta) > parseFloat(precioCompra)) {
 
                     subtotal[cont] = round(cantidad * precioCompra);
-                    sumas += subtotal[cont];
-                    // iva = round(sumas / 100 * impuesto);
-                    // total = round(sumas + iva);
-                    total = round(sumas);
+                    sumas = round(sumas + subtotal[cont]);
 
-                    let fila = 
+                    // Los precios se mandan como número sin formato; el servidor calcula el total
+                    let fila =
                         '<tr id="fila' + cont + '">' +
                             '<th>' + (cont + 1) + '</th>' +
                             '<td><input type="hidden" name="arrayidproducto[]"   value="' + idProducto + '">' + nameProducto + '</td>' +
                             '<td><input type="hidden" name="arraycantidad[]"     value="' + cantidad + '">' + cantidad + '</td>' +
-                            '<td><input type="hidden" name="arrayprecioCompra[]" value="' + precioCompra + '">' + '$'  + new Intl.NumberFormat('de-DE').format(precioCompra) + '</td>' +
-                            '<td><input type="hidden" name="arrayprecioVenta[]"  value="' + precioVenta + '">' + '$'   + new Intl.NumberFormat('de-DE').format(precioVenta) + '</td>' +
-                            '<td><input type="hidden" name="arraysubtotal[]"     value="' + subtotal + '">' + '$'      + new Intl.NumberFormat('de-DE').format(subtotal[cont]) + '</td>' +
+                            '<td><input type="hidden" name="arrayprecioCompra[]" value="' + precioCompra + '">' + formato(precioCompra) + '</td>' +
+                            '<td><input type="hidden" name="arrayprecioVenta[]"  value="' + precioVenta + '">' + formato(precioVenta) + '</td>' +
+                            '<td>' + formato(subtotal[cont]) + '</td>' +
                             '<td><button class="btn btn-danger" type="button" onClick="eliminarProducto(' + cont + ')"><i class="fa-solid fa-trash"></i></button></td>' +
                         '</tr>';
 
                     $('#tabla_detalle').append(fila);
                     limpiarCampos();
                     cont++;
+                    mostrarTotales();
                     disableButtons();
-
-                    // iva = Math.round(iva);
-                    total = Math.round(total);
-
-                    $('#sumas').html('$' + sumas.toLocaleString('es-ES'));
-                    // $('#iva').html('$' + new Intl.NumberFormat('de-DE').format(iva));
-                    $('#total').html('$' + new Intl.NumberFormat('de-DE').format(total));
-                    $('#impuesto').val(new Intl.NumberFormat('de-DE').format(impuesto));
-                    $('#inputTotal').val(new Intl.NumberFormat('de-DE').format(total));
                 } else {
                     mostrarModal('Precio de compra incorrecto');
                 }
@@ -338,16 +327,21 @@ Si se genera algún error de validacion, se muestra un mensaje de alerta con la 
         }
     }
 
-    function eliminarProducto(indice) {
-        sumas -= round(subtotal[indice]);
-        // iva = round(sumas / 100 * impuesto);
-        total = round(sumas + iva);
+    // Solo para mostrar
+    function formato(valor) {
+        return '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(valor);
+    }
 
-        $('#sumas').html('$' + sumas.toLocaleString('es-ES'));
-        $('#iva').html('$' + new Intl.NumberFormat('de-DE').format(iva));
-        $('#total').html('$' + new Intl.NumberFormat('de-DE').format(total));
-        // $('#impuesto').val(new Intl.NumberFormat('de-DE').format(iva));
-        $('#inputTotal').val(new Intl.NumberFormat('de-DE').format(total));
+    function mostrarTotales() {
+        total = sumas; // las compras no llevan IVA
+        $('#sumas').html(formato(sumas));
+        $('#total').html(formato(total));
+    }
+
+    function eliminarProducto(indice) {
+        sumas = round(sumas - subtotal[indice]);
+        subtotal[indice] = 0;
+        mostrarTotales();
 
         $('#fila' + indice).remove();
 

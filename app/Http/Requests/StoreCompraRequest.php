@@ -25,9 +25,50 @@ class StoreCompraRequest extends FormRequest
             'proveedore_id' => 'required|exists:proveedores,id',
             'comprobante_id' => 'required|exists:comprobantes,id',
             'numero_comprobante' => 'required|unique:compras,numero_comprobante|max:255',
-            'impuesto' => 'required',
             'fecha_hora' => 'required',
-            'total' => 'required',
+            // El total lo calcula CompraService; los precios llegan sin formato ("1500.5")
+            'arrayidproducto' => 'required|array|min:1',
+            'arrayidproducto.*' => 'required|integer|exists:productos,id',
+            'arraycantidad' => 'required|array|size:'.$this->cantidadLineas(),
+            'arraycantidad.*' => 'required|integer|min:1',
+            'arrayprecioCompra' => 'required|array|size:'.$this->cantidadLineas(),
+            'arrayprecioCompra.*' => 'required|numeric|gt:0|max:99999999',
+            'arrayprecioVenta' => 'required|array|size:'.$this->cantidadLineas(),
+            'arrayprecioVenta.*' => 'required|numeric|gt:0|max:99999999',
         ];
+    }
+
+    /**
+     * El precio de venta de cada línea debe ser mayor que el de compra (igual que en el formulario).
+     *
+     * @return array<int, \Closure>
+     */
+    public function after(): array
+    {
+        return [
+            function (\Illuminate\Validation\Validator $validator) {
+                $compra = (array) $this->input('arrayprecioCompra', []);
+                foreach ((array) $this->input('arrayprecioVenta', []) as $i => $venta) {
+                    if (is_numeric($venta) && is_numeric($compra[$i] ?? null) && (float) $venta <= (float) $compra[$i]) {
+                        $validator->errors()->add("arrayprecioVenta.{$i}", 'El precio de venta debe ser mayor que el de compra.');
+                    }
+                }
+            },
+        ];
+    }
+
+    /**
+     * Solo los datos de la cabecera de la compra (el detalle se lee aparte).
+     *
+     * @return array<string, mixed>
+     */
+    public function datosCompra(): array
+    {
+        return $this->safe()->only(['proveedore_id', 'comprobante_id', 'numero_comprobante', 'fecha_hora']);
+    }
+
+    private function cantidadLineas(): int
+    {
+        return count((array) $this->input('arrayidproducto', []));
     }
 }
