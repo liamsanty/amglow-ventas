@@ -3,6 +3,9 @@
 # (No se usa el evento pull_request: con los PR que abre auto-pr.yml queda
 #  como "action_required" y solo genera ruido.)
 # Si fallan, el PR queda marcado en rojo y no se debe mergear.
+#
+# Usan una base MariaDB 10.6 vacía (venta_sis_test). Laravel la arma con
+# database/schema/mysql-schema.sql, que es la estructura real de producción.
 name: Pruebas
 
 on:
@@ -12,6 +15,29 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: venta_sis_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: venta_sis_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
     steps:
       - uses: actions/checkout@v4
 
@@ -25,7 +51,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Revisar sintaxis PHP
-        run: find app routes config database -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+        run: find app routes config database tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
 
       - name: Preparar .env
         run: |

@@ -100,6 +100,18 @@ php artisan serve
 
 6. Abrir http://localhost:8000 e iniciar sesión con un usuario de la base de datos.
 
+### Pruebas automáticas
+
+Usan una base aparte, `venta_sis_test`, que se borra y se recrea en cada corrida (nunca la base de trabajo). Laravel la arma con `database/schema/mysql-schema.sql`.
+
+```bash
+# Con Docker (la base de pruebas se crea una sola vez)
+docker exec amglow-db mariadb -uroot -proot -e "create database if not exists venta_sis_test"
+docker exec amglow-app php artisan test
+```
+
+Las pruebas marcadas como *skipped* son bugs conocidos de la revisión: se activan (quitando `markTestSkipped`) cuando se arregla cada uno.
+
 > **reCAPTCHA (opcional):** si `NOCAPTCHA_SITEKEY` y `NOCAPTCHA_SECRET` están vacías, el login funciona sin captcha. Si se llenan con las llaves de un sitio registrado en https://www.google.com/recaptcha/admin (reCAPTCHA v2, casilla "No soy un robot", con tu dominio y `localhost`), el captcha se muestra y se valida en el servidor.
 
 ---
@@ -189,7 +201,7 @@ git push -u origin fix/nombre-del-cambio
 | Archivo | Cuándo corre | Qué hace |
 |---|---|---|
 | `auto-pr.yml` | Push a cualquier rama menos `main` | Abre el PR a `develop` (o de `develop` a `main`) si no existe |
-| `ci.yml` | En cada push a ramas de trabajo y a `develop` (el resultado se ve en el PR) | Instala dependencias, revisa sintaxis PHP y corre `php artisan test` |
+| `ci.yml` | En cada push a ramas de trabajo y a `develop` (el resultado se ve en el PR) | Instala dependencias, revisa sintaxis PHP y corre `php artisan test` con una base MariaDB 10.6 |
 | `deploy.yml` | Push a `main` (o a mano desde *Actions*) | Sube por FTP a `/htdocs/` **solo los archivos que cambiaron** |
 
 ### Qué NO sube el despliegue automático
@@ -229,7 +241,8 @@ Con **WinSCP** (`ftpupload.net`, usuario `if0_43281187`), el botón **Sincroniza
 ```
 app/Http/Controllers   Lógica de cada módulo
 app/Models             Modelos (Producto, Venta, Compra, Cliente, ...)
-database/migrations    Estructura de la base de datos
+database/schema        Estructura actual de la base (punto de partida)
+database/migrations    Cambios nuevos a la base, posteriores a ese punto
 database/seeders       Datos iniciales
 database/sistema_ventas.sql   Respaldo con datos de ejemplo
 resources/views        Pantallas (Blade)

@@ -2,11 +2,15 @@
 FROM php:8.2-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpng-dev libjpeg-dev libfreetype6-dev libzip-dev unzip git \
+    && apt-get install -y --no-install-recommends libpng-dev libjpeg-dev libfreetype6-dev libzip-dev unzip git mariadb-client \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo_mysql gd zip bcmath opcache \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
+
+# Cliente mysql/mysqldump (para schema:dump y para cargar el esquema en las pruebas).
+# La base local no usa SSL.
+RUN printf '[client]\nskip-ssl\n' > /etc/mysql/conf.d/zz-local.cnf
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
