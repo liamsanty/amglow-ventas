@@ -64,8 +64,6 @@ class LoginTest extends TestCase
 
     public function test_usuario_inactivo_no_puede_entrar(): void
     {
-        $this->markTestSkipped('Bug conocido, punto 20 de la revisión: se activa al arreglarlo (Fase 1).');
-
         $usuario = User::factory()->create(['estado' => 0]);
 
         $this->post('/login', ['email' => $usuario->email, 'password' => 'password']);
