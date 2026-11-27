@@ -7,10 +7,10 @@ use App\Http\Requests\UpdateProveedoreRequest;
 use App\Models\Documento;
 use App\Models\Persona;
 use App\Models\Proveedore;
-use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ProveedorController extends Controller
 {
@@ -52,8 +52,11 @@ class ProveedorController extends Controller
                 'persona_id' => $persona->id,
             ]);
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudo registrar el proveedor. Intente de nuevo.');
         }
 
         return redirect()->route('proveedores.index')->with('success', 'Proveedor registrado');
@@ -82,8 +85,11 @@ class ProveedorController extends Controller
                 ->update($request->validated());
 
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudieron guardar los cambios del proveedor. Intente de nuevo.');
         }
 
         return redirect()->route('proveedores.index')->with('success', 'Proveedor editado');
@@ -101,7 +107,7 @@ class ProveedorController extends Controller
                 ->update([
                     'estado' => 0,
                 ]);
-            $message = 'Producto eliminado';
+            $message = 'Proveedor eliminado';
         } else {
             Persona::where('id', $persona->id)
                 ->update([

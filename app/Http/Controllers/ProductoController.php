@@ -7,12 +7,12 @@ use App\Http\Requests\UpdateProductoRequest;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Producto;
-use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ProductoController extends Controller
 {
@@ -108,8 +108,11 @@ class ProductoController extends Controller
             $producto->categorias()->sync($categorias);
 
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudo registrar el producto. Intente de nuevo.');
         }
 
         return redirect()->route('productos.index')->with('success', 'Producto registrado');
@@ -162,8 +165,11 @@ class ProductoController extends Controller
             $producto->categorias()->sync($categorias);
 
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudieron guardar los cambios del producto. Intente de nuevo.');
         }
 
         return redirect()->route('productos.index')->with('success', 'Producto editado');

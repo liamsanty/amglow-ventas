@@ -31,11 +31,9 @@
                 <div class="col-md-6 mb-2">
                     <label for="tipo_persona" class="form-label">Tipo de cliente:</label>
                     <select class="form-select bg-white rounded-pill shadow-sm py-2" name="tipo_persona" id="tipo_persona">
-                        <option value="" selected disabled>Selecciones una opcion</option>
-                        {{-- <option value="natural"{{ old('tipo_persona') == 'natural' ? 'selected' : '' }}>Persona natural</option>
-                        <option value="juridica"{{ old('tipo_persona') == 'juridica' ? 'selected' : '' }}>Persona juridica</option> --}}
-                        <option value="natural">Natural</option>
-                        <option value="juridica">Juridica</option>
+                        <option value="" disabled {{ old('tipo_persona') ? '' : 'selected' }}>Seleccione una opción</option>
+                        <option value="natural" {{ old('tipo_persona') == 'natural' ? 'selected' : '' }}>Natural</option>
+                        <option value="juridica" {{ old('tipo_persona') == 'juridica' ? 'selected' : '' }}>Jurídica</option>
 
                     </select>
                     @error('tipo_persona')

@@ -7,10 +7,10 @@ use App\Http\Requests\UpdateClienteRequest;
 use App\Models\Cliente;
 use App\Models\Documento;
 use App\Models\Persona;
-use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ClienteController extends Controller
 {
@@ -51,9 +51,11 @@ class ClienteController extends Controller
                 'persona_id' => $persona->id,
             ]);
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
 
+            return back()->withInput()->with('error', 'No se pudo registrar el cliente. Intente de nuevo.');
         }
 
         return redirect()->route('clientes.index')->with('success', 'Cliente registrado');
@@ -90,8 +92,11 @@ class ClienteController extends Controller
                 ->update($request->validated());
 
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudieron guardar los cambios del cliente. Intente de nuevo.');
         }
 
         return redirect()->route('clientes.index')->with('success', 'Cliente editado');
