@@ -9,6 +9,12 @@ use Illuminate\Http\Request;
 
 class InventarioController extends Controller
 {
+    public function __construct()
+    {
+        // Módulo sin terminar (punto 14): por ahora, quien edita productos
+        $this->middleware('permission:editar-producto');
+    }
+
     /**
      * Display a listing of the resource.
      */

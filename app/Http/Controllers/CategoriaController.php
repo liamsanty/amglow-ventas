@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\DB;
 
 class CategoriaController extends Controller
 {
+    public function __construct()
+    {
+        $this->exigirPermisos('categoria');
+    }
+
     /**
      * Display a listing of the resource.
      */

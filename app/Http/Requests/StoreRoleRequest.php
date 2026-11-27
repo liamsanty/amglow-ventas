@@ -22,8 +22,9 @@ class StoreRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|unique:roles,name',
-            'permission' => 'required',
+            'name' => 'required|string|max:125|unique:roles,name',
+            'permission' => 'required|array',
+            'permission.*' => 'integer|exists:permissions,id',
         ];
     }
 }

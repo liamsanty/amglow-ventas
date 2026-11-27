@@ -60,15 +60,19 @@
             <thead>
                 <tr>
                     <th>Roles</th>
+                    <th>Permisos</th>
+                    <th>Usuarios</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($roles as $item)
                     <tr>
-                    
+
                         <td>{{$item->name}}</td>
-                        
+                        <td>{{ $item->name === 'Administrador' ? 'Todos' : $item->permissions_count }}</td>
+                        <td>{{ $item->users_count }}</td>
+
                         <td>
                             <div class="d-flex gap-2">
 
@@ -76,7 +80,9 @@
                                     <button type="submit" class="btn btn-warning rounded-pill">Editar</button>
                                 </form>
                                 
-                                <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button> 
+                                @if ($item->name !== 'Administrador')
+                                <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button>
+                                @endif
                             
                             </div>
                         </td>

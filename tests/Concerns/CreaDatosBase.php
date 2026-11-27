@@ -22,6 +22,7 @@ trait CreaDatosBase
     protected function crearDatosBase(): void
     {
         $this->usuario = User::factory()->create(['estado' => 1]);
+        $this->usuario->assignRole('Administrador');
 
         $documentoId = DB::table('documentos')->insertGetId(['tipo_documento' => 'CC', 'created_at' => now()]);
 

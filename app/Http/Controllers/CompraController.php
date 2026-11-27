@@ -13,6 +13,11 @@ use Illuminate\Http\RedirectResponse;
 
 class CompraController extends Controller
 {
+    public function __construct()
+    {
+        $this->exigirPermisos('compra', 'mostrar');
+    }
+
     /**
      * Display a listing of the resource.
      */

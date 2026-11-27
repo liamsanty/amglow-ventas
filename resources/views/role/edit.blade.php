@@ -37,20 +37,7 @@
 
             {{-- Permisos --}}
 
-            <div class="col-12 mb-4">
-                <label for="" class="form-label">Permisos para el rol:</label>
-                @foreach ($permisos as $item)
-                @if ( in_array($item->id, $role->permissions->pluck('id')->toArray() ) )
-                    <div class="form-check mb-2">
-                        <input checked type="checkbox" name="permission[]" id="{{$item->id}}" class="form-check-input" value="{{$item->id}}">
-                        <label for="{{$item->id}}" class="form-check-label">{{$item->name}}</label>
-                    </div>
-                @endif
-                @endforeach
-            </div>
-            @error('permission')
-                <small class="text-danger">{{'*'.$message}}</small>
-            @enderror
+            @include('role.partials.permisos', ['role' => $role])
 
 
                 <div class="col-12 text-center mt-3">

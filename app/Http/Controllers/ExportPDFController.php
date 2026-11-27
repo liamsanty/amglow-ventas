@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\DB;
 
 class ExportPDFController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('permission:mostrar-venta')->only('exportPdfComprobanteVenta');
+        $this->middleware('permission:ver-venta')->only('exportPdfVentaProducto');
+    }
+
     public function exportPdfComprobanteVenta(Request $request)
     {
         $id = Crypt::decrypt($request->id);

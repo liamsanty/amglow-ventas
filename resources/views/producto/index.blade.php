@@ -18,7 +18,9 @@
     </ol>
 
     <div class="mb-4">
+        @can('crear-producto')
         <a href="{{ route('productos.create') }}" class="btn btn-primary shadow rounded-pill px-2">Añadir nuevo registro</a>
+        @endcan
     </div>
 
     <div class="card mb-4">
@@ -70,11 +72,15 @@
                         </td>
                         <td>
                             <div class="d-flex gap-2">
+                                @can('editar-producto')
                                 <a href="{{ route('productos.edit', ['producto' => $item]) }}" class="btn btn-primary shadow rounded-pill px-2">Editar</a>
+                                @endcan
                                 <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#verModal-{{ $item->id }}">Ver</button>
+                                @can('eliminar-producto')
                                 <button type="button" class="btn shadow rounded-pill px-2 {{ $item->estado == 1 ? 'btn-danger' : 'btn-success' }}" data-bs-toggle="modal" data-bs-target="#confirmModal-{{ $item->id }}">
                                     {{ $item->estado == 1 ? 'Eliminar' : 'Restaurar' }}
                                 </button>
+                                @endcan
                             </div>
                         </td>
                     </tr>

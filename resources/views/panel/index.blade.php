@@ -16,91 +16,45 @@
             <li class="breadcrumb-item active fst-italic" style="color: black; font-size: 1.5rem">Modulos & Procesos</li>
         </ol>
         <div class="row">
-            @hasanyrole('Administrador')
+            {{-- Cada tarjeta se muestra solo si el rol tiene el permiso (punto 19) --}}
+            @foreach ([
+                ['ver-categoria', 'categorias.index', 'Categorías', 'text-bg-primary'],
+                ['ver-marca', 'marcas.index', 'Marcas', 'text-bg-success'],
+                ['ver-producto', 'productos.index', 'Productos', 'text-bg-danger'],
+                ['ver-cliente', 'clientes.index', 'Clientes', 'text-bg-secondary'],
+                ['ver-proveedore', 'proveedores.index', 'Proveedores', 'text-bg-info'],
+            ] as [$permiso, $ruta, $titulo, $color])
+                @can($permiso)
                 <div class="col-xl-3 col-md-6">
-                    <div class="card text-bg-primary mb-4">
-                        <a class="card-body d-flex align-items-center justify-content-between text-white stretched-linK text-decoration-none"
-                            style="align-content: center" href="{{ route('categorias.index') }}">Categorías</a>
-                    </div>
-                </div>
-            @endhasanyrole
-            
-            @hasanyrole('Administrador')
-                <div class="col-xl-3 col-md-6">
-                    <div class="card text-bg-success mb-4">
-                        <a class="card-body d-flex align-items-center justify-content-between text-white stretched-linK text-decoration-none"
-                            style="align-content: center" href="{{ route('marcas.index') }}">Marcas</a>
-                    </div>
-                </div>
-            @endhasanyrole
-            @hasanyrole('Administrador')
-                <div class="col-xl-3 col-md-6">
-                    <div class="card text-bg-danger mb-4">
-                        <a class="card-body d-flex align-items-center justify-content-between text-white stretched-linK text-decoration-none"
-                            style="align-content: center" href="{{ route('productos.index') }}">Productos</a>
-                    </div>
-                </div>
-            @endhasanyrole
-            @hasanyrole('Administrador')
-                <div class="col-xl-3 col-md-6">
-                    <div class="card text-bg-secondary mb-4">
-                            <a class="card-body d-flex align-items-center justify-content-between text-white stretched-linK text-decoration-none"
-                                style="align-content: center" href="{{ route('clientes.index') }}">Clientes</a>
-                        </div>
-                    </div>
-                    <div class="col-xl-3 col-md-6">
-                        <div class="card text-bg-info text-white mb-4">
-                            <div class="card-body">Proveedores</div>
-                            <div class="card-footer d-flex align-items-center justify-content-between">
-                                <a class="text-white stretched-link text-decoration-none"
-                                    href="{{ route('proveedores.index') }}">Ver detalles</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-xl-3 col-md-6">
-                        <div class="card text-bg-dark mb-4">
-                            <a class="card-body d-flex align-items-center justify-content-between text-white text-decoration-none"
-                                style="align-content: center" href="#">Ventas</a>
-                            <nav class="sb-sidenav-menu-nested nav ">
-                                <a class="nav-link text-white" href="{{ route('ventas.index') }}">Ver</a>
-                                <a class="nav-link text-white" href="{{ route('ventas.create') }}">Crear</a>
-                            </nav>
-                        </div>
-                    </div>
-                    <div class="col-xl-3 col-md-6">
-                        <div class="card text-bg-warning mb-4">
-                            <a class="card-body d-flex align-items-center justify-content-between text-white text-decoration-none"
-                                style="align-content: center" href="#">Compras</a>
-                            <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link text-white" href="{{ route('compras.index') }}">Ver</a>
-                                <a class="nav-link text-white" href="{{ route('compras.create') }}">Crear</a>
-                            </nav>
-                        </div>
-                    </div>
-                </div>
-            @endhasanyrole
-            @role('Vendedor')
-                <div class="col-xl-3 col-md-6">
-                    <div class="card text-bg-dark mb-4">
+                    <div class="card {{ $color }} mb-4">
                         <a class="card-body d-flex align-items-center justify-content-between text-white text-decoration-none"
-                            style="align-content: center" href="#">Ventas</a>
-                        <nav class="sb-sidenav-menu-nested nav ">
-                            <a class="nav-link text-white" href="{{ route('ventas.index') }}">Ver</a>
-                            <a class="nav-link text-white" href="{{ route('ventas.create') }}">Crear</a>
-                        </nav>
+                            style="align-content: center" href="{{ route($ruta) }}">{{ $titulo }}</a>
                     </div>
                 </div>
+                @endcan
+            @endforeach
+
+            @foreach ([
+                ['venta', 'ventas', 'Ventas', 'text-bg-dark'],
+                ['compra', 'compras', 'Compras', 'text-bg-warning'],
+            ] as [$modulo, $rutas, $titulo, $color])
+                @canany(["ver-{$modulo}", "crear-{$modulo}"])
                 <div class="col-xl-3 col-md-6">
-                    <div class="card text-bg-warning mb-4">
-                        <a class="card-body d-flex align-items-center justify-content-between text-white text-decoration-none"
-                            style="align-content: center" href="#">Compras</a>
+                    <div class="card {{ $color }} mb-4">
+                        <span class="card-body d-flex align-items-center justify-content-between text-white">{{ $titulo }}</span>
                         <nav class="sb-sidenav-menu-nested nav">
-                            <a class="nav-link text-white" href="{{ route('compras.index') }}">Ver</a>
-                            <a class="nav-link text-white" href="{{ route('compras.create') }}">Crear</a>
+                            @can("ver-{$modulo}")
+                            <a class="nav-link text-white" href="{{ route("{$rutas}.index") }}">Ver</a>
+                            @endcan
+                            @can("crear-{$modulo}")
+                            <a class="nav-link text-white" href="{{ route("{$rutas}.create") }}">Crear</a>
+                            @endcan
                         </nav>
                     </div>
                 </div>
-            @endrole
+                @endcanany
+            @endforeach
+        </div>
 
                 {{-- <div class="row">
                     <div class="col-xl-6">
@@ -611,6 +565,7 @@
                     </div>
                 </div>
             </div> --}}
+    </div>
         @endsection
 
         @push('js')

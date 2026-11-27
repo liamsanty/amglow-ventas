@@ -43,11 +43,11 @@
     </ol>
 
     <div class="mb-4">
-        @hasanyrole('Administrador|Vendedor')
+        @can('crear-compra')
         <a href="{{route('compras.create')}}">
             <button type="button" class="btn btn-primary rounded-pill">Añadir nuevo registro</button>
         </a>
-        @endhasanyrole
+        @endcan
     </div>
 
 
