@@ -36,12 +36,27 @@ No usa Vite ni Node para compilar: el CSS y JS ya están en `public/`.
 
 ## Correr el proyecto en local
 
-### Requisitos
+### Opción rápida: Docker
+
+Solo hace falta Docker Desktop.
+
+```bash
+docker compose up -d --build
+```
+
+- App: http://localhost:8090 (la primera vez tarda unos minutos mientras instala las dependencias).
+- Base de datos: `localhost:3310`, usuario `root`, contraseña `root`, base `venta_sis`. Se carga sola desde `database/sistema_ventas.sql` la primera vez.
+- El captcha queda desactivado en local.
+- Para borrar la base y empezar de cero: `docker compose down -v`.
+
+### Opción manual
+
+#### Requisitos
 - PHP 8.2 o superior con las extensiones `pdo_mysql`, `mbstring`, `gd`, `zip` y `bcmath`
 - Composer
 - MySQL o MariaDB (por ejemplo con XAMPP o Laragon)
 
-### Pasos
+#### Pasos
 
 ```bash
 # 1. Clonar el repositorio
