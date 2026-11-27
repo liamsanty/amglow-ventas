@@ -93,6 +93,17 @@ class RolesTest extends TestCase
         $this->assertSame('Administrador', $admin->fresh()->name);
     }
 
+    /** Punto 40: los permisos de Presentaciones (módulo borrado) ya no existen. */
+    public function test_no_quedan_permisos_de_presentaciones(): void
+    {
+        $this->assertSame(0, Permission::where('name', 'like', '%presentacione%')->count());
+
+        $this->actingAs($this->admin)
+            ->get(route('roles.create'))
+            ->assertOk()
+            ->assertDontSee('presentacione');
+    }
+
     public function test_rol_con_usuarios_no_se_borra(): void
     {
         $rol = Role::findByName('Vendedor');

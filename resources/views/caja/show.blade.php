@@ -95,18 +95,35 @@
             <div class="card h-100 border-danger">
                 <div class="card-header">Cerrar caja</div>
                 <div class="card-body">
-                    <form action="{{ route('cajas.cerrar', $caja) }}" method="post" class="row g-2"
-                        onsubmit="return confirm('¿Cerrar la caja? Después no se podrán registrar ventas hasta abrir otra.')">
+                    <form action="{{ route('cajas.cerrar', $caja) }}" method="post" class="row g-2" id="form-cerrar-caja">
                         @csrf
                         <div class="col-md-6">
                             <input type="number" name="efectivo_contado" min="0" step="1" class="form-control rounded-pill" placeholder="Efectivo contado" value="{{ old('efectivo_contado') }}">
                         </div>
                         <div class="col-md-6 text-end">
-                            <button type="submit" class="btn btn-danger rounded-pill px-3">Cerrar caja</button>
+                            <button type="button" class="btn btn-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modal-cerrar-caja">Cerrar caja</button>
                         </div>
                         @error('efectivo_contado')<div class="col-12 text-danger small">{{ '*'.$message }}</div>@enderror
                         <div class="col-12 small text-muted">Cuente el efectivo de la caja; el sistema calcula la diferencia con lo esperado.</div>
                     </form>
+
+                    <div class="modal fade" id="modal-cerrar-caja" tabindex="-1" aria-labelledby="titulo-cerrar-caja" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h1 class="modal-title fs-5" id="titulo-cerrar-caja">Cerrar caja</h1>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    ¿Cerrar la caja? Después no se podrán registrar ventas hasta abrir otra.
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" form="form-cerrar-caja" class="btn btn-danger rounded-pill">Sí, cerrar caja</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
