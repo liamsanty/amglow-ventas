@@ -20,6 +20,7 @@ class ValidacionesTest extends TestCase
     {
         parent::setUp();
         $this->usuario = User::factory()->create(['estado' => 1]);
+        $this->usuario->assignRole('Administrador');
         $this->actingAs($this->usuario);
     }
 
@@ -30,26 +31,26 @@ class ValidacionesTest extends TestCase
             ->assertRedirect(route('roles.create'))
             ->assertSessionHasErrors(['name', 'permission']);
 
-        $this->assertSame(0, Role::count());
+        $this->assertSame(2, Role::count()); // solo Administrador y Vendedor, de la migración
     }
 
     public function test_crear_rol_no_repite_nombre(): void
     {
-        Role::create(['name' => 'vendedor']);
+        Role::create(['name' => 'bodeguero']);
 
         $this->from(route('roles.create'))
-            ->post(route('roles.store'), ['name' => 'vendedor', 'permission' => ['1']])
+            ->post(route('roles.store'), ['name' => 'bodeguero', 'permission' => ['1']])
             ->assertRedirect(route('roles.create'))
             ->assertSessionHasErrors('name')
-            ->assertSessionHasInput('name', 'vendedor');
+            ->assertSessionHasInput('name', 'bodeguero');
     }
 
     public function test_editar_rol_permite_conservar_su_nombre(): void
     {
-        $rol = Role::create(['name' => 'vendedor']);
+        $rol = Role::create(['name' => 'bodeguero']);
         Role::create(['name' => 'cajero']);
 
-        $this->put(route('roles.update', $rol), ['name' => 'vendedor', 'permission' => ['1']])
+        $this->put(route('roles.update', $rol), ['name' => 'bodeguero', 'permission' => ['1']])
             ->assertSessionDoesntHaveErrors('name');
 
         $this->from(route('roles.edit', $rol))

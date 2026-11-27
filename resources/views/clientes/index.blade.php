@@ -93,11 +93,13 @@
                                     <button type="submit" class="btn btn-primary btn btn-primary shadow rounded-pill px-2">Editar</button>
                                 </form>
                                 
+                                @can('eliminar-cliente')
                                 @if ($item->persona->estado == 1)
-                                <button type="button" class="btn btn-danger shadow rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button> 
+                                <button type="button" class="btn btn-danger shadow rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button>
                                 @else
                                 <button type="button" class="btn btn-success shadow rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Restaurar</button>
                                 @endif
+                                @endcan
                             
                             </div>
                         </td>

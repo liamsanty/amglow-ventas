@@ -16,6 +16,11 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductoController extends Controller
 {
+    public function __construct()
+    {
+        $this->exigirPermisos('producto', 'ver', ['reporte_productos']);
+    }
+
     /**
      * Display a listing of the resource.
      */

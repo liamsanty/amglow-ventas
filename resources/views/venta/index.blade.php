@@ -134,8 +134,10 @@
                                                         target="_blank">
                                                         Exportar
                                                     </a>
+                                                    @can('eliminar-venta')
                                                     <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal"
                                                         data-bs-target="#confirmModal-{{ $item->id }}">Eliminar</button>
+                                                    @endcan
                                                 </div>
                                         </td>
                                     </tr>

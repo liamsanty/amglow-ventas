@@ -24,8 +24,9 @@ class UpdateRoleRequest extends FormRequest
         $role = $this->route('role');
 
         return [
-            'name' => 'required|unique:roles,name,'.$role->id,
-            'permission' => 'required',
+            'name' => 'required|string|max:125|unique:roles,name,'.$role->id,
+            'permission' => 'required|array',
+            'permission.*' => 'integer|exists:permissions,id',
         ];
     }
 }

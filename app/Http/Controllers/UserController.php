@@ -17,6 +17,11 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    public function __construct()
+    {
+        $this->exigirPermisos('usuario');
+    }
+
     /**
      * Display a listing of the resource.
      */

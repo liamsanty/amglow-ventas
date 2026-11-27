@@ -14,6 +14,11 @@ use Illuminate\Support\Facades\DB;
 
 class ClienteController extends Controller
 {
+    public function __construct()
+    {
+        $this->exigirPermisos('cliente');
+    }
+
     /**
      * Display a listing of the resource.
      */
