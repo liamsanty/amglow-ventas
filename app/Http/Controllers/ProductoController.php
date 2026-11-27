@@ -123,6 +123,7 @@ class ProductoController extends Controller
      */
     public function edit(Producto $producto): View
     {
+        $producto->load('categorias');
         [$marcas, $categorias] = $this->marcasYCategoriasActivas();
 
         return view('producto.edit', compact('producto', 'marcas', 'categorias'));
@@ -153,9 +154,7 @@ class ProductoController extends Controller
                 'descripcion' => $request->descripcion,
                 'fecha_vencimiento' => $request->fecha_vencimiento,
                 'img_path' => $name,
-                // 'marca_id' => $request->marca_id
-                // 'stock'=>1,
-                // 'estado'=>1
+                'marca_id' => $request->marca_id,
             ]);
 
             $producto->save();

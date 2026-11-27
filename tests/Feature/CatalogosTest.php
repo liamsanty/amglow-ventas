@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Categoria;
 use App\Models\Persona;
 use App\Models\Producto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -107,6 +108,57 @@ class CatalogosTest extends TestCase
 
         $this->delete(route('proveedores.destroy', $personaId))
             ->assertSessionHas('success', 'Proveedor restaurado');
+    }
+
+    /** Punto 23: editar producto guarda la marca y muestra marca y categorías ya elegidas. */
+    public function test_editar_producto_guarda_la_marca_y_muestra_lo_elegido(): void
+    {
+        $producto = $this->crearProducto();
+        $otraMarca = $this->crearProducto(nombre: 'Otro producto')->marca_id;
+        $categoria = $this->crearCategoria('Maquillaje');
+        $producto->categorias()->sync([$categoria]);
+
+        $this->get(route('productos.edit', $producto))
+            ->assertOk()
+            ->assertSee('value="'.$producto->marca_id.'" selected', false)
+            ->assertSee('value="'.$categoria.'" selected', false);
+
+        $this->put(route('productos.update', $producto), [
+            'codigo' => $producto->codigo,
+            'nombre' => $producto->nombre,
+            'marca_id' => $otraMarca,
+            'categorias' => [$categoria],
+        ])->assertSessionHas('success', 'Producto editado');
+
+        $this->assertSame($otraMarca, $producto->fresh()->marca_id);
+    }
+
+    /** Punto 27: una marca puede llamarse igual que una categoría (y viceversa). */
+    public function test_marca_y_categoria_pueden_tener_el_mismo_nombre(): void
+    {
+        $this->crearCategoria('Labiales');
+
+        $this->post(route('marcas.store'), ['nombre' => 'Labiales'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Marca registrada');
+
+        // pero no dos marcas con el mismo nombre
+        $this->from(route('marcas.create'))
+            ->post(route('marcas.store'), ['nombre' => 'Labiales'])
+            ->assertSessionHasErrors('nombre');
+
+        $this->post(route('categorias.store'), ['nombre' => 'Marca 1'])
+            ->assertSessionHasNoErrors();
+    }
+
+    /** Punto 37: $categoria->productos debe funcionar. */
+    public function test_categoria_lista_sus_productos(): void
+    {
+        $producto = $this->crearProducto();
+        $categoria = $this->crearCategoria('Cremas');
+        $producto->categorias()->sync([$categoria]);
+
+        $this->assertSame([$producto->id], Categoria::find($categoria)->productos->pluck('id')->all());
     }
 
     private function crearCategoria(string $nombre): int

@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Caracteristica;
 use Illuminate\Foundation\Http\FormRequest;
 
-class StoreCaracteristicaRequest extends FormRequest
+class StoreMarcaRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -22,7 +23,7 @@ class StoreCaracteristicaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => 'required|max:60|unique:caracteristicas,nombre',
+            'nombre' => ['required', 'max:60', Caracteristica::nombreUnicoEn('marcas')],
             'descripcion' => 'nullable|max:255',
         ];
     }
