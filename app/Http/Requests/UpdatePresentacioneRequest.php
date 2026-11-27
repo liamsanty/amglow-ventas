@@ -26,7 +26,7 @@ class UpdatePresentacioneRequest extends FormRequest
 
         return [
             'nombre' => 'required|max:60|unique:caracteristicas,nombre,'.$caracteristicaId,
-            'descripcion' => 'nullable|max:255'
+            'descripcion' => 'nullable|max:255',
         ];
     }
 }

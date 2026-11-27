@@ -27,7 +27,7 @@ class StoreCompraRequest extends FormRequest
             'numero_comprobante' => 'required|unique:compras,numero_comprobante|max:255',
             'impuesto' => 'required',
             'fecha_hora' => 'required',
-            'total' => 'required'
+            'total' => 'required',
         ];
     }
 }

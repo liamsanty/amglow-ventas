@@ -50,7 +50,6 @@ class Producto extends Model
         return $this->hasMany(Kardex::class);
     }
 
-
     /**
      * Goarda imagem en el Storage
      */
@@ -58,8 +57,8 @@ class Producto extends Model
     {
 
         $file = $image;
-        $name = time() . $file->getClientOriginalName();
-        //$file->move(public_path() . '/img/productos/',$name);
+        $name = time().$file->getClientOriginalName();
+        // $file->move(public_path() . '/img/productos/',$name);
         Storage::disk('public')->putFileAs('productos', $file, $name);
 
         return $name;

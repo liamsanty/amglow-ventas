@@ -36,6 +36,6 @@ class Venta extends Model
     public function productos(): BelongsToMany
     {
         return $this->belongsToMany(Producto::class)->withTimestamps()
-            ->withPivot('cantidad', 'precio_venta',);
+            ->withPivot('cantidad', 'precio_venta');
     }
 }

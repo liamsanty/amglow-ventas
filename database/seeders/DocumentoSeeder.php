@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Documento;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DocumentoSeeder extends Seeder
@@ -15,7 +14,7 @@ class DocumentoSeeder extends Seeder
     {
         Documento::insert([
             [
-                'nombre' => 'CC',  
+                'nombre' => 'CC',
             ],
             [
                 'nombre' => 'Pasaporte',
@@ -24,9 +23,8 @@ class DocumentoSeeder extends Seeder
                 'nombre' => 'NIT',
             ],
             [
-                'nombre' => 'CE'
+                'nombre' => 'CE',
             ],
-
 
         ]);
     }

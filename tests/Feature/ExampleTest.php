@@ -27,7 +27,7 @@ class ExampleTest extends TestCase
         config(['captcha.sitekey' => null, 'captcha.secret' => null]);
 
         $this->get('/login')->assertDontSee('g-recaptcha');
-        $this->assertArrayNotHasKey('g-recaptcha-response', (new loginRequest())->rules());
+        $this->assertArrayNotHasKey('g-recaptcha-response', (new loginRequest)->rules());
     }
 
     /**

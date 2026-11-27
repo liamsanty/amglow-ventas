@@ -9,9 +9,7 @@ use App\Models\Documento;
 use App\Models\Persona;
 use Exception;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class clienteController extends Controller
@@ -22,17 +20,18 @@ class clienteController extends Controller
     public function index(): View
     {
         $clientes = Cliente::with('persona.documento')->get();
-    
-        return view('clientes.index',compact('clientes'));
+
+        return view('clientes.index', compact('clientes'));
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): View 
+    public function create(): View
     {
         $documentos = Documento::all();
-        return view('clientes.create',compact('documentos'));
+
+        return view('clientes.create', compact('documentos'));
     }
 
     /**
@@ -44,15 +43,15 @@ class clienteController extends Controller
             DB::beginTransaction();
             $persona = Persona::create($request->validated());
             $persona->cliente()->create([
-                'persona_id' => $persona->id
-            ]);    
+                'persona_id' => $persona->id,
+            ]);
             DB::commit();
-        }catch (Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-        
+
         }
 
-        return redirect()->route('clientes.index')->with('success','Cliente registrado');
+        return redirect()->route('clientes.index')->with('success', 'Cliente registrado');
     }
 
     /**
@@ -70,8 +69,9 @@ class clienteController extends Controller
     {
         $cliente->load('persona.documento');
         $documentos = Documento::all();
-        //dd($cliente);
-        return view('clientes.edit',compact('cliente','documentos'));
+
+        // dd($cliente);
+        return view('clientes.edit', compact('cliente', 'documentos'));
     }
 
     /**
@@ -79,17 +79,18 @@ class clienteController extends Controller
      */
     public function update(UpdateClienteRequest $request, Cliente $cliente): RedirectResponse
     {
-        try{
+        try {
             DB::beginTransaction();
 
-            Persona::where('id',$cliente->persona->id)
-            ->update($request->validated());
+            Persona::where('id', $cliente->persona->id)
+                ->update($request->validated());
 
             DB::commit();
-        }catch(Exception $e){
+        } catch (Exception $e) {
             DB::rollBack();
         }
-        return redirect()->route('clientes.index')->with('success','Cliente editado');
+
+        return redirect()->route('clientes.index')->with('success', 'Cliente editado');
     }
 
     /**
@@ -102,13 +103,13 @@ class clienteController extends Controller
         if ($persona->estado == 1) {
             Persona::where('id', $persona->id)
                 ->update([
-                    'estado' => 0
+                    'estado' => 0,
                 ]);
             $message = 'Cliente eliminado';
         } else {
             Persona::where('id', $persona->id)
                 ->update([
-                    'estado' => 1
+                    'estado' => 1,
                 ]);
             $message = 'Cliente restaurado';
         }

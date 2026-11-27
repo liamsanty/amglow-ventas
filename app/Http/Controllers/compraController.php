@@ -7,13 +7,9 @@ use App\Models\Compra;
 use App\Models\Comprobante;
 use App\Models\Producto;
 use App\Models\Proveedore;
-use Exception;
-use GuzzleHttp\Psr7\Query;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\FlareClient\Http\Exceptions\InvalidData;
 
 class compraController extends Controller
 {
@@ -22,12 +18,12 @@ class compraController extends Controller
      */
     public function index(): View
     {
-        $compras = Compra::with('comprobante','proveedore.persona')
-        ->where('estado',1)
-        ->latest()
-        ->get();
+        $compras = Compra::with('comprobante', 'proveedore.persona')
+            ->where('estado', 1)
+            ->latest()
+            ->get();
 
-        //dd($compras);
+        // dd($compras);
         return view('compra.index', compact('compras'));
     }
 
@@ -36,12 +32,13 @@ class compraController extends Controller
      */
     public function create(): View
     {
-        $proveedores = Proveedore::whereHas('persona',function($query){
-            $query->where('estado',1);
+        $proveedores = Proveedore::whereHas('persona', function ($query) {
+            $query->where('estado', 1);
         })->get();
         $comprobantes = Comprobante::all();
-        $productos = Producto::where('estado',1)->get();
-        return view('compra.create', compact('proveedores','comprobantes','productos'));
+        $productos = Producto::where('estado', 1)->get();
+
+        return view('compra.create', compact('proveedores', 'comprobantes', 'productos'));
     }
 
     /**
@@ -52,7 +49,7 @@ class compraController extends Controller
         // DB::beginTransaction();
 
         try {
-            
+
             $data = $request->validated();
 
             $data['total'] = str_replace('.', '', $data['total']);
@@ -63,12 +60,10 @@ class compraController extends Controller
 
             $compra = Compra::create($data);
 
-            
-
-            $arrayProducto_id  = $request->get('arrayidproducto');
-            $arrayCantidad     = $request->get('arraycantidad');
+            $arrayProducto_id = $request->get('arrayidproducto');
+            $arrayCantidad = $request->get('arraycantidad');
             $arrayPrecioCompra = $request->get('arrayprecioCompra');
-            $arrayPrecioVenta  = $request->get('arrayprecioVenta');
+            $arrayPrecioVenta = $request->get('arrayprecioVenta');
 
             $sizeArray = count($arrayProducto_id);
 
@@ -80,14 +75,12 @@ class compraController extends Controller
                 $precioVenta = str_replace('.', '', $arrayPrecioVenta[$i]);
                 $precioVenta = str_replace(',', '.', $precioVenta);
 
-               
-
                 $compra->productos()->syncWithoutDetaching([
                     $arrayProducto_id[$i] => [
-                        'cantidad'       => (int) $arrayCantidad[$i],
-                        'precio_compra'  => (float) $precioCompra,
-                        'precio_venta'   => (float) $precioVenta
-                    ]
+                        'cantidad' => (int) $arrayCantidad[$i],
+                        'precio_compra' => (float) $precioCompra,
+                        'precio_venta' => (float) $precioVenta,
+                    ],
                 ]);
 
                 $producto = Producto::findOrFail($arrayProducto_id[$i]);
@@ -95,7 +88,7 @@ class compraController extends Controller
                 DB::table('productos')
                     ->where('id', $producto->id)
                     ->update([
-                        'stock' => $producto->stock + (int) $arrayCantidad[$i]
+                        'stock' => $producto->stock + (int) $arrayCantidad[$i],
                     ]);
             }
 
@@ -108,7 +101,7 @@ class compraController extends Controller
             // dd($e);
             DB::rollBack();
 
-            return back()->with('error', 'Error al registrar la compra: ' . $e->getMessage());
+            return back()->with('error', 'Error al registrar la compra: '.$e->getMessage());
         }
     }
 
@@ -117,7 +110,7 @@ class compraController extends Controller
      */
     public function show(Compra $compra): View
     {
-        return view('compra.show',compact('compra'));
+        return view('compra.show', compact('compra'));
     }
 
     /**
@@ -141,11 +134,11 @@ class compraController extends Controller
      */
     public function destroy(string $id)
     {
-        Compra::where('id',$id)
-        ->update([
-            'estado' => 0
-        ]);
+        Compra::where('id', $id)
+            ->update([
+                'estado' => 0,
+            ]);
 
-        return redirect()->route('compras.index')->with('success','Compra eliminada ');
+        return redirect()->route('compras.index')->with('success', 'Compra eliminada ');
     }
 }

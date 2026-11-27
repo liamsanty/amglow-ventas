@@ -12,8 +12,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ProductoController extends Controller
 {
@@ -22,14 +22,14 @@ class ProductoController extends Controller
      */
     public function index(): View
     {
-        //dd(session('success'));
+        // dd(session('success'));
         $resumen = [];
         $fechas = [
             'fecIni' => null,
-            'fecFin' => null
+            'fecFin' => null,
         ];
         $productos = Producto::with(['categorias.caracteristica', 'marca.caracteristica'])->latest()->get();
-    
+
         return view('producto.index', compact('productos', 'resumen', 'fechas'));
     }
 
@@ -40,9 +40,9 @@ class ProductoController extends Controller
 
         $query = DB::table('producto_venta as pv')
             ->join('productos as p', 'p.id', '=', 'pv.producto_id')
-            ->join('ventas as v', 'v.id' , '=', 'pv.venta_id')
-            ->when($fecIni, fn($q) => $q->whereDate('v.created_at', '>=', $fecIni))
-            ->when($fecFin, fn($q) => $q->whereDate('v.created_at', '<=', $fecFin))
+            ->join('ventas as v', 'v.id', '=', 'pv.venta_id')
+            ->when($fecIni, fn ($q) => $q->whereDate('v.created_at', '>=', $fecIni))
+            ->when($fecFin, fn ($q) => $q->whereDate('v.created_at', '<=', $fecFin))
             ->select([
                 'pv.producto_id',
                 'p.nombre as producto',
@@ -51,12 +51,12 @@ class ProductoController extends Controller
                 DB::raw('SUM(pv.descuento) as total_descuento'),
                 DB::raw('SUM(pv.cantidad * pv.precio_venta) - SUM(pv.descuento) as total_neto'),
             ])
-        ->groupBy('pv.producto_id', 'p.nombre')
-        ->orderByDesc('total_cantidad'); 
+            ->groupBy('pv.producto_id', 'p.nombre')
+            ->orderByDesc('total_cantidad');
 
         $fechas = [
             'fecIni' => $fecIni,
-            'fecFin' => $fecFin
+            'fecFin' => $fecFin,
         ];
         $resumen = $query->get();
         $productos = Producto::with(['categorias.caracteristica', 'marca.caracteristica'])->latest()->get();
@@ -68,7 +68,6 @@ class ProductoController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-
     public function create(): View
     {
         $marcas = Marca::join('caracteristicas as c', 'marcas.caracteristica_id', '=', 'c.id')
@@ -81,7 +80,6 @@ class ProductoController extends Controller
             ->where('c.estado', 1)
             ->get();
 
-
         return view('producto.create', compact('marcas', 'categorias'));
     }
 
@@ -90,11 +88,11 @@ class ProductoController extends Controller
      */
     public function store(StoreProductoRequest $request): RedirectResponse
     {
-        //dd($request); 
+        // dd($request);
         try {
             DB::beginTransaction();
-            //Tabla producto
-            $producto = new Producto();
+            // Tabla producto
+            $producto = new Producto;
             if ($request->hasFile('img_path')) {
                 $name = $producto->handleUploadImage($request->file('img_path'));
             } else {
@@ -107,25 +105,24 @@ class ProductoController extends Controller
                 'descripcion' => $request->descripcion,
                 'fecha_vencimiento' => $request->fecha_vencimiento,
                 'img_path' => $name,
-                'marca_id' => $request->marca_id
+                'marca_id' => $request->marca_id,
             ]);
 
             $producto->save();
 
-            //Tabla categoría producto
+            // Tabla categoría producto
             $categorias = $request->get('categorias');
             $producto->categorias()->sync($categorias);
 
-
             DB::commit();
         } catch (Exception $e) {
-            //dd($e);
+            // dd($e);
             DB::rollBack();
         }
 
         return redirect()->route('productos.index')->with('success', 'Producto registrado');
 
-        //return redirect()->route('categorias.index')->with('success', 'Producto registrado'); 
+        // return redirect()->route('categorias.index')->with('success', 'Producto registrado');
     }
 
     /**
@@ -160,12 +157,12 @@ class ProductoController extends Controller
     public function update(UpdateProductoRequest $request, Producto $producto): RedirectResponse
     {
         Log::info('=== MÉTODO UPDATE ===');
-        Log::info('Producto ID: ' . $producto->id);
-        Log::info('Producto Código: ' . $producto->codigo);
-        Log::info('Producto Nombre: ' . $producto->nombre);
-        Log::info('Producto Descripción: ' . $producto->descripcion);
-        Log::info('Producto Fecha Vencimiento: ' . $producto->fecha_vencimiento);
-        Log::info('Producto Stock: ' . $producto->stock);
+        Log::info('Producto ID: '.$producto->id);
+        Log::info('Producto Código: '.$producto->codigo);
+        Log::info('Producto Nombre: '.$producto->nombre);
+        Log::info('Producto Descripción: '.$producto->descripcion);
+        Log::info('Producto Fecha Vencimiento: '.$producto->fecha_vencimiento);
+        Log::info('Producto Stock: '.$producto->stock);
 
         try {
             DB::beginTransaction();
@@ -173,27 +170,26 @@ class ProductoController extends Controller
             if ($request->hasFile('img_path')) {
                 $name = $producto->handleUploadImage($request->file('img_path'));
 
-                //Eliminar si existiese una imagen
-                if (Storage::disk('public')->exists('productos/' . $producto->img_path)) {
-                    Storage::disk('public')->delete('productos/' . $producto->img_path);
+                // Eliminar si existiese una imagen
+                if (Storage::disk('public')->exists('productos/'.$producto->img_path)) {
+                    Storage::disk('public')->delete('productos/'.$producto->img_path);
                 }
             } else {
                 $name = $producto->img_path;
             }
 
             Log::info('=== MÉTODO UPDATE ===');
-            Log::info('Producto ID: ' . $producto->id);
-            Log::info('Producto Codigo: ' . $producto->codigo);
-            Log::info('Producto Nombre: ' . $producto->nombre);
-            Log::info('Producto Descripción: ' . $producto->descripcion);
-            Log::info('Producto Fecha Vencimiento: ' . $producto->fecha_vencimiento);
-            Log::info('Producto Stock: ' . $producto->stock);
-            Log::info('Producto Estado: ' . $producto->estado);
-            Log::info('Producto Img Path: ' . $producto->img_path);
-            Log::info('Producto Marca ID: ' . $producto->marca_id);
-            Log::info('Producto Created At: ' . $producto->created_at);
-            Log::info('Producto Updated At: ' . $producto->updated_at);
-
+            Log::info('Producto ID: '.$producto->id);
+            Log::info('Producto Codigo: '.$producto->codigo);
+            Log::info('Producto Nombre: '.$producto->nombre);
+            Log::info('Producto Descripción: '.$producto->descripcion);
+            Log::info('Producto Fecha Vencimiento: '.$producto->fecha_vencimiento);
+            Log::info('Producto Stock: '.$producto->stock);
+            Log::info('Producto Estado: '.$producto->estado);
+            Log::info('Producto Img Path: '.$producto->img_path);
+            Log::info('Producto Marca ID: '.$producto->marca_id);
+            Log::info('Producto Created At: '.$producto->created_at);
+            Log::info('Producto Updated At: '.$producto->updated_at);
 
             $producto->fill([
                 'codigo' => $request->codigo,
@@ -201,20 +197,20 @@ class ProductoController extends Controller
                 'descripcion' => $request->descripcion,
                 'fecha_vencimiento' => $request->fecha_vencimiento,
                 'img_path' => $name,
-                //'marca_id' => $request->marca_id
-                //'stock'=>1,
-                //'estado'=>1
+                // 'marca_id' => $request->marca_id
+                // 'stock'=>1,
+                // 'estado'=>1
             ]);
 
             $producto->save();
 
-            //Tabla categoría producto
+            // Tabla categoría producto
             $categorias = $request->get('categorias');
             $producto->categorias()->sync($categorias);
 
             DB::commit();
         } catch (Exception $e) {
-            //dd($e);
+            // dd($e);
             DB::rollBack();
         }
 
@@ -231,13 +227,13 @@ class ProductoController extends Controller
         if ($producto->estado == 1) {
             Producto::where('id', $producto->id)
                 ->update([
-                    'estado' => 0
+                    'estado' => 0,
                 ]);
             $message = 'Producto eliminado';
         } else {
             Producto::where('id', $producto->id)
                 ->update([
-                    'estado' => 1
+                    'estado' => 1,
                 ]);
             $message = 'Producto restaurado';
         }

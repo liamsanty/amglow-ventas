@@ -12,7 +12,7 @@ class UpdateProductoRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
-        
+
     }
 
     /**
@@ -23,6 +23,7 @@ class UpdateProductoRequest extends FormRequest
     public function rules(): array
     {
         $producto = $this->route('producto');
+
         return [
             'codigo' => 'required|unique:productos,codigo,'.$producto->id.'|max:50',
             'nombre' => 'required|unique:productos,nombre,'.$producto->id.'|max:80',
@@ -30,23 +31,24 @@ class UpdateProductoRequest extends FormRequest
             'fecha_vencimiento' => 'nullable|date',
             'img_path' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
             'marca_id' => 'required|integer|exists:marcas,id',
-            /*'presentacione_id' => 'required|integer|exists:presentaciones,id',*/
-            'categorias' => 'required'
-            
+            /* 'presentacione_id' => 'required|integer|exists:presentaciones,id', */
+            'categorias' => 'required',
+
         ];
     }
 
-    
-    public function attributes(){
-        return[
+    public function attributes()
+    {
+        return [
             'marca_id' => 'marca',
             'presentacione_id' => 'presetacion',
         ];
     }
 
-    public function messages(){
-        return[
-            'codigo.required' => 'Se necesita un campo codigo'
-        ];        
+    public function messages()
+    {
+        return [
+            'codigo.required' => 'Se necesita un campo codigo',
+        ];
     }
 }

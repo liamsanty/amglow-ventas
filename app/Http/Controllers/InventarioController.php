@@ -24,6 +24,7 @@ class InventarioController extends Controller
     {
         $producto = Producto::findOrfail($request->producto_id);
         $ubicaicones = Ubicacione::all();
+
         return view('inventario.create', compact('producto', 'ubicacicones'));
     }
 

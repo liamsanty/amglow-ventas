@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Comprobante;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class ComprobanteSeeder extends Seeder
@@ -15,11 +14,11 @@ class ComprobanteSeeder extends Seeder
     {
         Comprobante::insert([
             [
-                'nombre' => 'Boleta'   
+                'nombre' => 'Boleta',
             ],
             [
-                'nombre' => 'Factura'
-            ]
+                'nombre' => 'Factura',
+            ],
         ]);
     }
 }

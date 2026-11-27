@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-
 use App\Http\Requests\StoreCategoriaRequest;
 use App\Http\Requests\UpdateCategoriaRequest;
 use App\Models\Caracteristica;
@@ -10,10 +9,9 @@ use App\Models\Categoria;
 use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class categoriaController extends Controller 
+class categoriaController extends Controller
 {
     /**
      * Display a listing of the resource.
@@ -22,15 +20,15 @@ class categoriaController extends Controller
     {
         $categorias = Categoria::with('caracteristica')->latest()->get();
 
-        //dd($categorias);
-        
-        return view('categoria.index',['categorias' => $categorias]);
+        // dd($categorias);
+
+        return view('categoria.index', ['categorias' => $categorias]);
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): View 
+    public function create(): View
     {
         return view('categoria.create');
     }
@@ -40,19 +38,19 @@ class categoriaController extends Controller
      */
     public function store(StoreCategoriaRequest $request): RedirectResponse
     {
-        //dd($request);
-        try{
+        // dd($request);
+        try {
             DB::beginTransaction();
             $caracteristica = Caracteristica::create($request->validated());
             $caracteristica->categoria()->create([
-                'caracteristica_id' => $caracteristica->id
+                'caracteristica_id' => $caracteristica->id,
             ]);
             DB::commit();
-        }catch(Exception $e){
+        } catch (Exception $e) {
             DB::rollBack();
         }
 
-        return redirect()->route('categorias.index')->with('success','Categoria registrada');
+        return redirect()->route('categorias.index')->with('success', 'Categoria registrada');
     }
 
     /**
@@ -66,11 +64,11 @@ class categoriaController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Categoria $categoria): View 
+    public function edit(Categoria $categoria): View
     {
-        //dd($categoria);
+        // dd($categoria);
 
-        return view('categoria.edit',['categoria'=>$categoria]);
+        return view('categoria.edit', ['categoria' => $categoria]);
     }
 
     /**
@@ -79,7 +77,7 @@ class categoriaController extends Controller
     public function update(UpdateCategoriaRequest $request, Categoria $categoria): RedirectResponse
     {
         Caracteristica::where('id', $categoria->caracteristica->id)
-        ->update($request->validated());
+            ->update($request->validated());
 
         return redirect()->route('categorias.index')->with('success', 'Categoria editada');
     }
@@ -93,20 +91,21 @@ class categoriaController extends Controller
         $categoria = Categoria::find($id);
         if ($categoria->caracteristica->estado == 1) {
             Caracteristica::where('id', $categoria->caracteristica->id)
-            ->update([
-                'estado' => 0
-            ]);
+                ->update([
+                    'estado' => 0,
+                ]);
             $message = 'Categoria eliminada';
         } else {
-        Caracteristica::where('id', $categoria->caracteristica->id)
-            ->update([
-                'estado' => 1
-            ]);
+            Caracteristica::where('id', $categoria->caracteristica->id)
+                ->update([
+                    'estado' => 1,
+                ]);
             $message = 'Categoria restaurada';
         }
         // session()->flash('success', $message);
         // return redirect()->route('categorias.index');
         session()->flash('success', $message);
+
         return redirect()->route('categorias.index')->with('success', $message);
     }
 }
