@@ -58,8 +58,30 @@ class LoginTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get('/logout')->assertRedirect();
+        $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    /** Punto 28: cerrar sesión por GET permitía sacar a alguien con un enlace. */
+    public function test_cerrar_sesion_por_get_no_funciona(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/logout')->assertStatus(405);
+        $this->assertAuthenticated();
+    }
+
+    /** Punto 28: al entrar se crea una sesión nueva. */
+    public function test_al_entrar_cambia_el_id_de_sesion(): void
+    {
+        $usuario = User::factory()->create(['estado' => 1]);
+        $this->startSession();
+        $antes = session()->getId();
+
+        $this->post('/login', ['email' => $usuario->email, 'password' => 'password']);
+
+        $this->assertAuthenticatedAs($usuario);
+        $this->assertNotSame($antes, session()->getId());
     }
 
     public function test_usuario_inactivo_no_puede_entrar(): void

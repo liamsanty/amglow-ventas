@@ -57,7 +57,7 @@ class ExampleTest extends TestCase
      */
     public function test_protected_pages_redirect_guests_to_login(): void
     {
-        foreach (['/', '/productos', '/ventas', '/compras', '/users', '/roles', '/forgot/password'] as $url) {
+        foreach (['/', '/productos', '/ventas', '/compras', '/users', '/roles', '/password'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
     }
