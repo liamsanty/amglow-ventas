@@ -63,24 +63,59 @@ trait CreaDatosBase
     }
 
     /**
-     * Datos de una venta como los manda el formulario "Nueva venta".
-     *
-     * @param  array<int, array{0: Producto, 1: int, 2?: float}>  $lineas  [producto, cantidad, precio]
+     * Producto que ya se compró, así que tiene precio de venta (sin tocar su stock).
      */
-    protected function datosVenta(array $lineas, string $numero = 'V-0001', string $total = '100'): array
+    protected function crearProductoConPrecio(float $precioVenta, int $stock = 10): Producto
+    {
+        $producto = $this->crearProducto($stock);
+        $this->ponerPrecioVenta($producto, $precioVenta);
+
+        return $producto;
+    }
+
+    /**
+     * Registra una compra directa en la base para dejarle al producto ese precio de venta.
+     */
+    protected function ponerPrecioVenta(Producto $producto, float $precioVenta): void
+    {
+        static $compra = 0;
+        $compra++;
+
+        $compraId = DB::table('compras')->insertGetId([
+            'fecha_hora' => now(),
+            'impuesto' => 0,
+            'numero_comprobante' => "C-PRECIO-{$compra}",
+            'total' => 0,
+            'proveedore_id' => $this->proveedorId,
+            'comprobante_id' => $this->comprobanteId,
+            'created_at' => now(),
+        ]);
+        DB::table('compra_producto')->insert([
+            'compra_id' => $compraId,
+            'producto_id' => $producto->id,
+            'cantidad' => 1,
+            'precio_compra' => $precioVenta,
+            'precio_venta' => $precioVenta,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Datos de una venta como los manda el formulario "Nueva venta".
+     * Precio, IVA y total no se mandan: los calcula el servidor.
+     *
+     * @param  array<int, array{0: Producto, 1: int, 2?: float}>  $lineas  [producto, cantidad, descuento]
+     */
+    protected function datosVenta(array $lineas, string $numero = 'V-0001'): array
     {
         return [
             'fecha_hora' => now()->format('Y-m-d H:i:s'),
-            'impuesto' => '0',
             'numero_comprobante' => $numero,
-            'total' => $total,
             'cliente_id' => $this->clienteId,
-            'user_id' => $this->usuario->id,
             'comprobante_id' => $this->comprobanteId,
             'arrayidproducto' => array_map(fn ($l) => $l[0]->id, $lineas),
             'arraycantidad' => array_map(fn ($l) => $l[1], $lineas),
-            'arrayprecioventa' => array_map(fn ($l) => $l[2] ?? 10, $lineas),
-            'arraydescuento' => array_map(fn () => 0, $lineas),
+            'arraydescuento' => array_map(fn ($l) => $l[2] ?? 0, $lineas),
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Services\VentaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class VentaController extends Controller
@@ -70,15 +71,16 @@ class VentaController extends Controller
     public function store(StoreVentaRequest $request, VentaService $ventas): RedirectResponse
     {
         try {
-            $ventas->registrar($request->validated(), [
-                'producto_id' => $request->get('arrayidproducto', []),
-                'cantidad' => $request->get('arraycantidad', []),
-                'precio_venta' => $request->get('arrayprecioventa', []),
-                'descuento' => $request->get('arraydescuento', []),
+            $ventas->registrar($request->datosVenta(), (int) $request->user()->id, [
+                'producto_id' => $request->input('arrayidproducto', []),
+                'cantidad' => $request->input('arraycantidad', []),
+                'descuento' => $request->input('arraydescuento', []),
             ]);
 
             return redirect()->route('ventas.index')->with('success', 'Venta exitosa');
 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 

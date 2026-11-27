@@ -16,6 +16,11 @@
         {{ session('error') }}
     </div>
 @endif
+@foreach (['arrayidproducto', 'arraycantidad', 'arraycantidad.*', 'arraydescuento', 'arraydescuento.*'] as $campo)
+    @error($campo)
+    <div class="alert alert-danger">{{ $message }}</div>
+    @enderror
+@endforeach
 @if (session('success'))
     <div class="alert alert-success">
         {{ session('success') }}
@@ -117,7 +122,7 @@
                                         <tr>
                                             <th></th>
                                             <th colspan="4">Total</th>
-                                            <th colspan="2"> <input type="hidden" name="total" value="0" id="inputTotal"> <span id="total">0</span></th>
+                                            <th colspan="2"><span id="total">0</span></th>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -174,7 +179,7 @@
 
                         <div class="col-md-6 mb-2">
                             <label for="impuesto" class="form-label">IVA:</label>
-                            <input readonly="text" name="impuesto" id="impuesto" class="form-control border-success">
+                            <input readonly type="text" id="impuesto" class="form-control border-success">
                             @error('impuesto')
                             <small class="text-danger">{{ '*'.$message }}</small>
                             @enderror
@@ -192,7 +197,6 @@
                             <input type="hidden" name="fecha_hora" value="{{$fecha_hora}}">
                         </div>
 
-                        <input type="hidden" name="user_id" value="{{ auth()->user()->id }}">
 
                         <div class="col-md-12 mb-2 text-center">
                             <button type="submit" class="btn btn-secondary rounded-pill" id="guardar">Guardar</button>
@@ -254,10 +258,25 @@
 
     const impuesto = 19;
 
+    // Solo para mostrar: el servidor recalcula precios, IVA y total al guardar
+    function formato(valor) {
+        return '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(valor);
+    }
+
+    function mostrarTotales() {
+        iva = round(sumas / 100 * impuesto);
+        total = round(sumas + iva);
+
+        $('#sumas').html(formato(sumas));
+        $('#iva').html(formato(iva));
+        $('#total').html(formato(total));
+        $('#impuesto').val(formato(iva));
+    }
+
     function mostrarValores() {
         let dataProducto = document.getElementById('producto_id').value.split('-');
         $('#stock').val(dataProducto[1]);
-        $('#precio_venta').val(Math.round(dataProducto[2]));
+        $('#precio_venta').val(parseFloat(dataProducto[2]));
     }
 
     function agregarProducto() {
@@ -279,33 +298,29 @@
 
                 if (parseInt(cantidad) <= parseInt(stock)) {
 
+                    if (parseFloat(descuento) > cantidad * precioVenta) {
+                        showModal('El descuento es mayor que el valor del producto');
+                        return;
+                    }
+
                     subtotal[cont] = round(cantidad * precioVenta - descuento);
-                    sumas += subtotal[cont];
-                    iva = round(sumas / 100 * impuesto);
-                    total = round(sumas + iva);
+                    sumas = round(sumas + subtotal[cont]);
 
                     let fila = '<tr id="fila' + cont + '">' +
                         '<th>' + (cont + 1) + '</th>' +
                         '<td><input type="hidden" name="arrayidproducto[]" value="' + idProducto + '">' + nameProducto + '</td>' +
                         '<td><input type="hidden" name="arraycantidad[]" value="' + cantidad + '">' + cantidad + '</td>' +
-                        '<td><input type="hidden" name="arrayprecioventa[]" value="' + precioVenta + '">' + '$' + new Intl.NumberFormat('de-DE').format(precioVenta) + '</td>' +
-                        '<td><input type="hidden" name="arraydescuento[]" value="' + descuento + '">' + '$' + new Intl.NumberFormat('de-DE').format(descuento) + '</td>' +
-                        '<td>$' + new Intl.NumberFormat('de-DE').format(subtotal[cont]) + '</td>' +
+                        '<td>' + formato(precioVenta) + '</td>' +
+                        '<td><input type="hidden" name="arraydescuento[]" value="' + descuento + '">' + formato(descuento) + '</td>' +
+                        '<td>' + formato(subtotal[cont]) + '</td>' +
                         '<td><button class="btn btn-danger" type="button" onClick="eliminarProducto(' + cont + ')"><i class="fa-solid fa-trash"></i></button></td>' +
                         '</tr>';
 
                     $('#tabla_detalle').append(fila);
                     limpiarCampos();
                     cont++;
+                    mostrarTotales();
                     disableButtons();
-
-                    iva = Math.round(iva);
-                    total = Math.round(total);
-                    $('#sumas').html('$' + sumas.toLocaleString('es-ES'));
-                    $('#iva').html('$' + new Intl.NumberFormat('de-DE').format(iva));
-                    $('#total').html('$' + new Intl.NumberFormat('de-DE').format(total));
-                    $('#impuesto').val(new Intl.NumberFormat('de-DE').format(iva));
-                    $('#inputTotal').val(new Intl.NumberFormat('de-DE').format(total));
                 } else {
                     showModal('Cantidad incorrecta');
                 }
@@ -321,15 +336,9 @@
     }
 
     function eliminarProducto(indice) {
-        sumas -= round(subtotal[indice]);
-        iva = round(sumas / 100 * impuesto);
-        total = round(sumas + iva);
-
-        $('#sumas').html(sumas);
-        $('#iva').html(iva);
-        $('#total').html(total);
-        $('#impuesto').val(iva);
-        $('#InputTotal').val(iva);
+        sumas = round(sumas - subtotal[indice]);
+        subtotal[indice] = 0;
+        mostrarTotales();
 
         $('#fila' + indice).remove();
 
@@ -361,7 +370,6 @@
         $('#iva').html(iva);
         $('#total').html(total);
         $('#impuesto').val(impuesto + '%');
-        $('#inputTotal').val(total);
 
         limpiarCampos();
         disableButtons();

@@ -23,12 +23,26 @@ class StoreVentaRequest extends FormRequest
     {
         return [
             'fecha_hora' => 'required',
-            'impuesto' => 'required',
             'numero_comprobante' => 'required|unique:ventas,numero_comprobante|max:255',
-            'total' => 'required|numeric',
             'cliente_id' => 'required|exists:clientes,id',
-            'user_id' => 'required|exists:users,id',
             'comprobante_id' => 'required|exists:comprobantes,id',
+            // Total, IVA, precios y usuario los pone el servidor (VentaService)
+            'arrayidproducto' => 'required|array|min:1',
+            'arrayidproducto.*' => 'required|integer|exists:productos,id',
+            'arraycantidad' => 'required|array|size:'.count((array) $this->input('arrayidproducto', [])),
+            'arraycantidad.*' => 'required|integer|min:1',
+            'arraydescuento' => 'nullable|array',
+            'arraydescuento.*' => 'nullable|numeric|min:0',
         ];
+    }
+
+    /**
+     * Solo los datos de la cabecera de la venta (el detalle se lee aparte).
+     *
+     * @return array<string, mixed>
+     */
+    public function datosVenta(): array
+    {
+        return $this->safe()->only(['fecha_hora', 'numero_comprobante', 'cliente_id', 'comprobante_id']);
     }
 }
