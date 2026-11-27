@@ -89,9 +89,11 @@
                         <td>
                             <div class="d-flex gap-2">
 
-                                <form action="{{route('clientes.edit',['cliente' => $item])}}" method="get">
-                                    <button type="submit" class="btn btn-primary btn btn-primary shadow rounded-pill px-2">Editar</button>
-                                </form>
+                                <a href="{{ route('clientes.show', $item) }}" class="btn btn-light shadow rounded-pill px-2">Ver</a>
+
+                                @can('editar-cliente')
+                                <a href="{{ route('clientes.edit', $item) }}" class="btn btn-primary shadow rounded-pill px-2">Editar</a>
+                                @endcan
                                 
                                 @can('eliminar-cliente')
                                 @if ($item->persona->estado == 1)
