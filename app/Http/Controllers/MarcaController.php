@@ -11,7 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
-class marcaController extends Controller
+class MarcaController extends Controller
 {
     // function __construct()
     // {
@@ -56,14 +56,6 @@ class marcaController extends Controller
 
         return redirect()->route('marcas.index')->with('success', 'Marca registrada');
 
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
     }
 
     /**

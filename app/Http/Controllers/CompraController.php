@@ -8,10 +8,9 @@ use App\Models\Comprobante;
 use App\Models\Producto;
 use App\Models\Proveedore;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class compraController extends Controller
+class CompraController extends Controller
 {
     /**
      * Display a listing of the resource.
@@ -23,7 +22,6 @@ class compraController extends Controller
             ->latest()
             ->get();
 
-        // dd($compras);
         return view('compra.index', compact('compras'));
     }
 
@@ -98,7 +96,6 @@ class compraController extends Controller
                 ->with('success', 'Compra registrada correctamente');
 
         } catch (\Exception $e) {
-            // dd($e);
             DB::rollBack();
 
             return back()->with('error', 'Error al registrar la compra: '.$e->getMessage());
@@ -111,22 +108,6 @@ class compraController extends Controller
     public function show(Compra $compra): View
     {
         return view('compra.show', compact('compra'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
     }
 
     /**

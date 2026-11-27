@@ -1,19 +1,19 @@
 <?php
 
-use App\Http\Controllers\categoriaController;
-use App\Http\Controllers\clienteController;
-use App\Http\Controllers\compraController;
+use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ExportPDFController;
-use App\Http\Controllers\homeController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InventarioController;
-use App\Http\Controllers\loginController;
-use App\Http\Controllers\logoutController;
-use App\Http\Controllers\marcaController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\LogoutController;
+use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\ProductoController;
-use App\Http\Controllers\proveedorController;
-use App\Http\Controllers\roleController;
-use App\Http\Controllers\userController;
-use App\Http\Controllers\ventaController;
+use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,22 +29,22 @@ use Illuminate\Support\Facades\Route;
 
 // Todas estas rutas requieren sesión iniciada
 Route::middleware('auth')->group(function () {
-    Route::get('/', [homeController::class, 'index'])->name('panel');
+    Route::get('/', [HomeController::class, 'index'])->name('panel');
 
-    Route::resource('categorias', categoriaController::class)->except('show');
-    Route::resource('marcas', marcaController::class)->except('show');
+    Route::resource('categorias', CategoriaController::class)->except('show');
+    Route::resource('marcas', MarcaController::class)->except('show');
     Route::resource('productos', ProductoController::class)->except('show');
     Route::post('productos/reporte', [ProductoController::class, 'reporte_productos'])->name('productos.reporte');
-    Route::resource('clientes', clienteController::class);
-    Route::resource('proveedores', proveedorController::class)->except('show');
-    Route::resource('compras', compraController::class)->except('edit', 'update');
-    Route::resource('ventas', ventaController::class)->except('edit', 'update');
-    Route::resource('users', userController::class)->except('show');
-    Route::resource('roles', roleController::class)->except('show');
+    Route::resource('clientes', ClienteController::class);
+    Route::resource('proveedores', ProveedorController::class)->except('show');
+    Route::resource('compras', CompraController::class)->except('edit', 'update');
+    Route::resource('ventas', VentaController::class)->except('edit', 'update');
+    Route::resource('users', UserController::class)->except('show');
+    Route::resource('roles', RoleController::class)->except('show');
     // Route::resource('profiles',profileController::class )->only('index', 'update');
     Route::resource('inventario', InventarioController::class);
 
-    Route::post('/ventas/date', [ventaController::class, 'showByDateRange'])->name('venta.showByDateRange');
+    Route::post('/ventas/date', [VentaController::class, 'showByDateRange'])->name('venta.showByDateRange');
 
     Route::get('/export-pdf-comprobante-venta/{id}', [ExportPDFController::class, 'exportPdfComprobanteVenta'])
         ->name('export.pdf-comprobante-venta');
@@ -53,16 +53,16 @@ Route::middleware('auth')->group(function () {
         ->name('export.pdf-venta-producto');
 
     // Cambio de contraseña: solo de la cuenta con sesión iniciada
-    Route::get('/forgot/password', [userController::class, 'showForgotPassword'])->name('showForgotPassword');
-    Route::post('/edit/password', [userController::class, 'editPassword'])->name('editPassword');
-    Route::post('/update/password', [userController::class, 'updatePassword'])->name('updatePassword');
+    Route::get('/forgot/password', [UserController::class, 'showForgotPassword'])->name('showForgotPassword');
+    Route::post('/edit/password', [UserController::class, 'editPassword'])->name('editPassword');
+    Route::post('/update/password', [UserController::class, 'updatePassword'])->name('updatePassword');
 });
 
 // dd(view()->exists('pdf.comprobante-venta'));
 
-Route::get('/login', [loginController::class, 'index'])->name('login');
-Route::post('/login', [loginController::class, 'login'])->middleware('throttle:5,1')->name('login.login');
-Route::get('/logout', [logoutController::class, 'logout'])->name('logout');
+Route::get('/login', [LoginController::class, 'index'])->name('login');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.login');
+Route::get('/logout', [LogoutController::class, 'logout'])->name('logout');
 
 // Reportes
 

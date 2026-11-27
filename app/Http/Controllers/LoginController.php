@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\loginRequest;
+use App\Http\Requests\LoginRequest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-// use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Auth;
 
-// use PhpParser\Node\Expr\FuncCall;
-
-class loginController extends Controller
+class LoginController extends Controller
 {
     public function index(): View|RedirectResponse
     {
@@ -21,7 +18,7 @@ class loginController extends Controller
         return view('auth.login');
     }
 
-    public function login(loginRequest $request): RedirectResponse
+    public function login(LoginRequest $request): RedirectResponse
     {
 
         // Validaciones credenciales

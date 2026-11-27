@@ -3,26 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePersonaRequest;
-use App\Http\Requests\UpdateProveedoreRequest;
+use App\Http\Requests\UpdateClienteRequest;
+use App\Models\Cliente;
 use App\Models\Documento;
 use App\Models\Persona;
-use App\Models\Proveedore;
 use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
-class proveedorController extends Controller
+class ClienteController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
     public function index(): View
     {
-        $proveedores = Proveedore::with('persona.documento')->get();
+        $clientes = Cliente::with('persona.documento')->get();
 
-        return view('proveedore.index', compact('proveedores'));
-
+        return view('clientes.index', compact('clientes'));
     }
 
     /**
@@ -32,7 +31,7 @@ class proveedorController extends Controller
     {
         $documentos = Documento::all();
 
-        return view('proveedore.create', compact('documentos'));
+        return view('clientes.create', compact('documentos'));
     }
 
     /**
@@ -43,15 +42,16 @@ class proveedorController extends Controller
         try {
             DB::beginTransaction();
             $persona = Persona::create($request->validated());
-            $persona->proveedore()->create([
+            $persona->cliente()->create([
                 'persona_id' => $persona->id,
             ]);
             DB::commit();
         } catch (Exception $e) {
             DB::rollBack();
+
         }
 
-        return redirect()->route('proveedores.index')->with('success', 'Proveedor registrado');
+        return redirect()->route('clientes.index')->with('success', 'Cliente registrado');
     }
 
     /**
@@ -65,23 +65,23 @@ class proveedorController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Proveedore $proveedore): View
+    public function edit(Cliente $cliente): View
     {
-        $proveedore->load('persona.documento');
+        $cliente->load('persona.documento');
         $documentos = Documento::all();
 
-        return view('proveedore.edit', compact('proveedore', 'documentos'));
+        return view('clientes.edit', compact('cliente', 'documentos'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateProveedoreRequest $request, Proveedore $proveedore): RedirectResponse
+    public function update(UpdateClienteRequest $request, Cliente $cliente): RedirectResponse
     {
         try {
             DB::beginTransaction();
 
-            Persona::where('id', $proveedore->persona->id)
+            Persona::where('id', $cliente->persona->id)
                 ->update($request->validated());
 
             DB::commit();
@@ -89,7 +89,7 @@ class proveedorController extends Controller
             DB::rollBack();
         }
 
-        return redirect()->route('proveedores.index')->with('success', 'Proveedor editado');
+        return redirect()->route('clientes.index')->with('success', 'Cliente editado');
     }
 
     /**
@@ -104,15 +104,15 @@ class proveedorController extends Controller
                 ->update([
                     'estado' => 0,
                 ]);
-            $message = 'Producto eliminado';
+            $message = 'Cliente eliminado';
         } else {
             Persona::where('id', $persona->id)
                 ->update([
                     'estado' => 1,
                 ]);
-            $message = 'Proveedor restaurado';
+            $message = 'Cliente restaurado';
         }
 
-        return redirect()->route('proveedores.index')->with('success', $message);
+        return redirect()->route('clientes.index')->with('success', $message);
     }
 }

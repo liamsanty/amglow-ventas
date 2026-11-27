@@ -12,7 +12,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ProductoController extends Controller
@@ -22,7 +21,6 @@ class ProductoController extends Controller
      */
     public function index(): View
     {
-        // dd(session('success'));
         $resumen = [];
         $fechas = [
             'fecIni' => null,
@@ -60,7 +58,6 @@ class ProductoController extends Controller
         ];
         $resumen = $query->get();
         $productos = Producto::with(['categorias.caracteristica', 'marca.caracteristica'])->latest()->get();
-        // dd($request->all() ,$resumen->all(), $productos->all(), $fechas);
 
         return view('producto.index', compact('productos', 'resumen', 'fechas'));
     }
@@ -88,7 +85,6 @@ class ProductoController extends Controller
      */
     public function store(StoreProductoRequest $request): RedirectResponse
     {
-        // dd($request);
         try {
             DB::beginTransaction();
             // Tabla producto
@@ -116,21 +112,10 @@ class ProductoController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
-            // dd($e);
             DB::rollBack();
         }
 
         return redirect()->route('productos.index')->with('success', 'Producto registrado');
-
-        // return redirect()->route('categorias.index')->with('success', 'Producto registrado');
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
     }
 
     /**
@@ -156,14 +141,6 @@ class ProductoController extends Controller
      */
     public function update(UpdateProductoRequest $request, Producto $producto): RedirectResponse
     {
-        Log::info('=== MÉTODO UPDATE ===');
-        Log::info('Producto ID: '.$producto->id);
-        Log::info('Producto Código: '.$producto->codigo);
-        Log::info('Producto Nombre: '.$producto->nombre);
-        Log::info('Producto Descripción: '.$producto->descripcion);
-        Log::info('Producto Fecha Vencimiento: '.$producto->fecha_vencimiento);
-        Log::info('Producto Stock: '.$producto->stock);
-
         try {
             DB::beginTransaction();
 
@@ -177,19 +154,6 @@ class ProductoController extends Controller
             } else {
                 $name = $producto->img_path;
             }
-
-            Log::info('=== MÉTODO UPDATE ===');
-            Log::info('Producto ID: '.$producto->id);
-            Log::info('Producto Codigo: '.$producto->codigo);
-            Log::info('Producto Nombre: '.$producto->nombre);
-            Log::info('Producto Descripción: '.$producto->descripcion);
-            Log::info('Producto Fecha Vencimiento: '.$producto->fecha_vencimiento);
-            Log::info('Producto Stock: '.$producto->stock);
-            Log::info('Producto Estado: '.$producto->estado);
-            Log::info('Producto Img Path: '.$producto->img_path);
-            Log::info('Producto Marca ID: '.$producto->marca_id);
-            Log::info('Producto Created At: '.$producto->created_at);
-            Log::info('Producto Updated At: '.$producto->updated_at);
 
             $producto->fill([
                 'codigo' => $request->codigo,
@@ -210,7 +174,6 @@ class ProductoController extends Controller
 
             DB::commit();
         } catch (Exception $e) {
-            // dd($e);
             DB::rollBack();
         }
 
