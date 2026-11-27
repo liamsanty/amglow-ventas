@@ -28,8 +28,14 @@ class LoginController extends Controller
 
         }
 
-        // crea una sesion
+        /** @var \App\Models\User $user */
         $user = Auth::getProvider()->retrieveByCredentials($request->only('email', 'password'));
+
+        // Un usuario desactivado no puede entrar
+        if ((int) $user->estado !== 1) {
+            return redirect()->to('login')->withErrors('Tu usuario está desactivado. Habla con el administrador.');
+        }
+
         Auth::login($user);
 
         return redirect()->route('panel')->with('login', 'Bienvenido '.$user->name);

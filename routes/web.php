@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Todas estas rutas requieren sesión iniciada
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('panel');
 
     Route::resource('categorias', CategoriaController::class)->except('show');
