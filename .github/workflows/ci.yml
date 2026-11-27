@@ -59,6 +59,9 @@ jobs:
       - name: Revisar formato (Pint)
         run: vendor/bin/pint --test
 
+      - name: Análisis estático (Larastan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
       - name: Preparar .env
         run: |
           cp .env.example .env

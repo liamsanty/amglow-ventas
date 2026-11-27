@@ -1,0 +1,17 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app
+        - routes
+        - database/seeders
+
+    # Nivel de exigencia (0 a 10). Se sube de a poco a medida que se ordena el código.
+    level: 5
+
+    # Errores que ya existían al instalar Larastan (pendientes).
+    # El CI solo falla con errores nuevos. Al arreglar uno, regenerar con:
+    #   vendor/bin/phpstan analyse --generate-baseline --memory-limit=1G
+    tmpDir: storage/framework/phpstan

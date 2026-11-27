@@ -112,6 +112,8 @@ docker exec amglow-app php artisan test
 
 **Formato del código:** se usa Pint (estilo Laravel). Antes de hacer commit, `docker exec amglow-app vendor/bin/pint`; el CI falla si hay archivos sin formatear (`pint --test`).
 
+**Análisis estático:** Larastan (nivel 5, configurado en `phpstan.neon`) busca errores sin ejecutar el código: `docker exec amglow-app vendor/bin/phpstan analyse --memory-limit=1G`. Los errores que ya existían están en `phpstan-baseline.neon`; el CI solo falla con errores nuevos. Al arreglar uno de esos, regenerar la lista con `--generate-baseline`.
+
 Las pruebas marcadas como *skipped* son bugs conocidos de la revisión: se activan (quitando `markTestSkipped`) cuando se arregla cada uno.
 
 > **reCAPTCHA (opcional):** si `NOCAPTCHA_SITEKEY` y `NOCAPTCHA_SECRET` están vacías, el login funciona sin captcha. Si se llenan con las llaves de un sitio registrado en https://www.google.com/recaptcha/admin (reCAPTCHA v2, casilla "No soy un robot", con tu dominio y `localhost`), el captcha se muestra y se valida en el servidor.
