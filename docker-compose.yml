@@ -1,0 +1,53 @@
+# Entorno local de pruebas: docker compose up -d --build
+# App:  http://localhost:8090
+# Base: localhost:3310 (root / root, base venta_sis)
+# La primera vez la base se carga sola desde database/sistema_ventas.sql
+# (para usar otro respaldo, crear docker-compose.override.yml; no va en git).
+# Para empezar de cero: docker compose down -v
+services:
+  app:
+    build: ./docker
+    container_name: amglow-app
+    ports:
+      - "8090:80"
+    volumes:
+      - ./:/var/www/html
+      - amglow-vendor:/var/www/html/vendor
+      - amglow-composer-cache:/root/.cache/composer
+    environment:
+      APP_URL: http://localhost:8090
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: venta_sis
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      FORCE_HTTPS: "false"
+      SESSION_SECURE_COOKIE: "false"
+      # Sin captcha en local (aunque el .env tenga llaves)
+      NOCAPTCHA_SITEKEY: ""
+      NOCAPTCHA_SECRET: ""
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.6
+    container_name: amglow-db
+    ports:
+      - "3310:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: venta_sis
+    volumes:
+      - amglow-db:/var/lib/mysql
+      - ./database/sistema_ventas.sql:/docker-entrypoint-initdb.d/01-venta_sis.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+volumes:
+  amglow-db:
+  amglow-vendor:
+  amglow-composer-cache:

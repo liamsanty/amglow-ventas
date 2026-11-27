@@ -41,3 +41,5 @@ jobs:
             database/sistema_ventas.sql
             phpunit.xml
             README.md
+            docker/**
+            docker-compose.yml
