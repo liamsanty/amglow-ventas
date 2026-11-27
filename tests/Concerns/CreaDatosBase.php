@@ -121,16 +121,15 @@ trait CreaDatosBase
 
     /**
      * Datos de una compra como los manda el formulario "Nueva compra".
+     * El total no se manda: lo calcula el servidor.
      *
      * @param  array<int, array{0: Producto, 1: int, 2?: string, 3?: string}>  $lineas  [producto, cantidad, precio compra, precio venta]
      */
-    protected function datosCompra(array $lineas, string $numero = 'C-0001', string $total = '100'): array
+    protected function datosCompra(array $lineas, string $numero = 'C-0001'): array
     {
         return [
             'fecha_hora' => now()->format('Y-m-d H:i:s'),
-            'impuesto' => '0',
             'numero_comprobante' => $numero,
-            'total' => $total,
             'proveedore_id' => $this->proveedorId,
             'comprobante_id' => $this->comprobanteId,
             'arrayidproducto' => array_map(fn ($l) => $l[0]->id, $lineas),

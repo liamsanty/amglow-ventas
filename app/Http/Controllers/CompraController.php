@@ -45,18 +45,21 @@ class CompraController extends Controller
     public function store(StoreCompraRequest $request, CompraService $compras)
     {
         try {
-            $compras->registrar($request->validated(), [
-                'producto_id' => $request->get('arrayidproducto'),
-                'cantidad' => $request->get('arraycantidad'),
-                'precio_compra' => $request->get('arrayprecioCompra'),
-                'precio_venta' => $request->get('arrayprecioVenta'),
+            $compras->registrar($request->datosCompra(), [
+                'producto_id' => $request->input('arrayidproducto', []),
+                'cantidad' => $request->input('arraycantidad', []),
+                'precio_compra' => $request->input('arrayprecioCompra', []),
+                'precio_venta' => $request->input('arrayprecioVenta', []),
             ]);
 
             return redirect()->route('compras.index')
                 ->with('success', 'Compra registrada correctamente');
 
-        } catch (\Exception $e) {
-            return back()->with('error', 'Error al registrar la compra: '.$e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+
+            // Punto 12: volver con los datos y un mensaje que sí se muestra
+            return back()->withInput()->with('error', 'Error al registrar la compra. No se guardó nada.');
         }
     }
 
