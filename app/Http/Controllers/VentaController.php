@@ -101,14 +101,11 @@ class VentaController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Venta $venta, VentaService $ventas): RedirectResponse
     {
-        Venta::where('id', $id)
-            ->update([
-                'estado' => 0,
-            ]);
+        $ventas->anular($venta);
 
-        return redirect()->route('ventas.index')->with('success', 'Venta eliminada ');
+        return redirect()->route('ventas.index')->with('success', 'Venta eliminada');
     }
 
     public function showByDateRange(Request $request)

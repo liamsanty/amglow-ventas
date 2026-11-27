@@ -62,6 +62,31 @@ class VentaService
     }
 
     /**
+     * Anula la venta (queda con estado 0, oculta del listado) y devuelve al stock
+     * lo que se había vendido (punto 4 de la revisión). Anular dos veces no
+     * devuelve el stock dos veces.
+     */
+    public function anular(Venta $venta): void
+    {
+        DB::transaction(function () use ($venta) {
+            $venta = Venta::lockForUpdate()->findOrFail($venta->id);
+            if ((int) $venta->estado === 0) {
+                return;
+            }
+
+            $detalle = DB::table('producto_venta')
+                ->where('venta_id', $venta->id)
+                ->get(['producto_id', 'cantidad']);
+
+            foreach ($detalle as $linea) {
+                Producto::whereKey($linea->producto_id)->increment('stock', (int) $linea->cantidad);
+            }
+
+            $venta->update(['estado' => 0]);
+        });
+    }
+
+    /**
      * Precio de venta vigente de cada producto: el de su compra más reciente.
      *
      * @param  array<int, int>  $productoIds

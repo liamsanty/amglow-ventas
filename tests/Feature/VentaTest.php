@@ -200,13 +200,30 @@ class VentaTest extends TestCase
         $this->assertDatabaseCount('ventas', 0);
     }
 
+    // Punto 4: eliminar una venta no devolvía el stock
     public function test_eliminar_venta_devuelve_stock(): void
     {
-        $this->markTestSkipped('Bug conocido, punto 4 de la revisión: se activa al arreglarlo (Fase 1).');
+        $a = $this->crearProductoConPrecio(10, stock: 10);
+        $b = $this->crearProductoConPrecio(10, stock: 5);
+        $this->post(route('ventas.store'), $this->datosVenta([[$a, 4], [$b, 5]]));
+        $this->assertSame(6, $a->fresh()->stock);
 
+        $this->delete(route('ventas.destroy', Venta::sole()))
+            ->assertSessionHas('success');
+
+        $this->assertSame(10, $a->fresh()->stock);
+        $this->assertSame(5, $b->fresh()->stock);
+        $this->assertSame(0, (int) Venta::sole()->estado);
+    }
+
+    public function test_eliminar_dos_veces_no_devuelve_stock_de_mas(): void
+    {
         $producto = $this->crearProductoConPrecio(10, stock: 10);
         $this->post(route('ventas.store'), $this->datosVenta([[$producto, 4]]));
-        $this->delete(route('ventas.destroy', Venta::sole()));
+        $venta = Venta::sole();
+
+        $this->delete(route('ventas.destroy', $venta));
+        $this->delete(route('ventas.destroy', $venta));
 
         $this->assertSame(10, $producto->fresh()->stock);
     }
