@@ -26,6 +26,7 @@ class StoreVentaRequest extends FormRequest
             'numero_comprobante' => 'required|unique:ventas,numero_comprobante|max:255',
             'cliente_id' => 'required|exists:clientes,id',
             'comprobante_id' => 'required|exists:comprobantes,id',
+            'metodo_pago' => 'required|in:EFECTIVO,TARJETA,TRANSFERENCIA',
             // Total, IVA, precios y usuario los pone el servidor (VentaService)
             'arrayidproducto' => 'required|array|min:1',
             'arrayidproducto.*' => 'required|integer|exists:productos,id',
@@ -43,6 +44,6 @@ class StoreVentaRequest extends FormRequest
      */
     public function datosVenta(): array
     {
-        return $this->safe()->only(['fecha_hora', 'numero_comprobante', 'cliente_id', 'comprobante_id']);
+        return $this->safe()->only(['fecha_hora', 'numero_comprobante', 'cliente_id', 'comprobante_id', 'metodo_pago']);
     }
 }

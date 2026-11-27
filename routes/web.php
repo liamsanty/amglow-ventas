@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CajaController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CompraController;
@@ -42,6 +43,10 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::resource('users', UserController::class)->except('show');
     Route::resource('roles', RoleController::class)->except('show');
     // Route::resource('profiles',profileController::class )->only('index', 'update');
+    Route::resource('cajas', CajaController::class)->only('index', 'create', 'store', 'show');
+    Route::post('cajas/{caja}/retiro', [CajaController::class, 'retirar'])->name('cajas.retirar');
+    Route::post('cajas/{caja}/cerrar', [CajaController::class, 'cerrar'])->name('cajas.cerrar');
+
     Route::get('inventario', [InventarioController::class, 'index'])->name('inventario.index');
     Route::get('inventario/{producto}/kardex', [InventarioController::class, 'kardex'])->name('inventario.kardex');
     Route::get('inventario/{producto}/ajuste', [InventarioController::class, 'ajuste'])->name('inventario.ajuste');

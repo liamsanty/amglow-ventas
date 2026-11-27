@@ -34,6 +34,18 @@
         <li class="breadcrumb-item"><a href="{{ route('ventas.index')}}"><i class="fa-solid fa-cart-shopping"></i> Ventas</a></li>
         <li class="breadcrumb-item active">Realizar Venta</li>
     </ol>
+
+    @if (! $cajaAbierta)
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-3">
+        <span>No hay caja abierta: abra la caja antes de registrar ventas.</span>
+        @can('abrir-caja')
+        <a href="{{ route('cajas.create') }}" class="btn btn-primary rounded-pill px-3 ms-auto">Abrir caja</a>
+        @endcan
+    </div>
+    @endif
+    @error('caja')
+    <div class="alert alert-danger">{{ $message }}</div>
+    @enderror
 </div>
 
 <form action="{{ route('ventas.store') }}" method="post">
@@ -173,6 +185,18 @@
                             <label for="numero_comprobante" class="form-label"># de comprobante:</label>
                             <input required type="text" name="numero_comprobante" id="numero_comprobante" class="form-control">
                             @error('numero_comprobante')
+                            <small class="text-danger">{{ '*'.$message }}</small>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-12 mb-2">
+                            <label for="metodo_pago" class="form-label">Método de pago:</label>
+                            <select name="metodo_pago" id="metodo_pago" class="form-select">
+                                @foreach (\App\Services\CajaService::METODOS as $clave => $nombre)
+                                <option value="{{ $clave }}" @selected(old('metodo_pago', 'EFECTIVO') === $clave)>{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                            @error('metodo_pago')
                             <small class="text-danger">{{ '*'.$message }}</small>
                             @enderror
                         </div>

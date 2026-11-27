@@ -19,6 +19,8 @@ trait CreaDatosBase
 
     protected int $comprobanteId;
 
+    protected int $cajaId;
+
     protected function crearDatosBase(): void
     {
         $this->usuario = User::factory()->create(['estado' => 1]);
@@ -37,9 +39,9 @@ trait CreaDatosBase
 
         $this->comprobanteId = DB::table('comprobantes')->insertGetId(['tipo_comprobante' => 'Factura', 'created_at' => now()]);
 
-        // La venta busca esta caja por nombre
-        DB::table('cajas')->insert([
-            'nombre' => 'CAJ01SUC01',
+        // Caja abierta: sin ella no se puede vender
+        $this->cajaId = DB::table('cajas')->insertGetId([
+            'nombre' => 'Caja de prueba',
             'horaFec_abierto' => now(),
             'saldo_inicial' => 0,
             'user_id' => $this->usuario->id,
@@ -107,13 +109,14 @@ trait CreaDatosBase
      *
      * @param  array<int, array{0: Producto, 1: int, 2?: float}>  $lineas  [producto, cantidad, descuento]
      */
-    protected function datosVenta(array $lineas, string $numero = 'V-0001'): array
+    protected function datosVenta(array $lineas, string $numero = 'V-0001', string $metodoPago = 'EFECTIVO'): array
     {
         return [
             'fecha_hora' => now()->format('Y-m-d H:i:s'),
             'numero_comprobante' => $numero,
             'cliente_id' => $this->clienteId,
             'comprobante_id' => $this->comprobanteId,
+            'metodo_pago' => $metodoPago,
             'arrayidproducto' => array_map(fn ($l) => $l[0]->id, $lineas),
             'arraycantidad' => array_map(fn ($l) => $l[1], $lineas),
             'arraydescuento' => array_map(fn ($l) => $l[2] ?? 0, $lineas),
