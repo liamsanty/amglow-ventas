@@ -24,7 +24,7 @@ class StorePersonaRequest extends FormRequest
         return [
             'razon_social' => 'required|max:80',
             'direccion' => 'required|max:80',
-            'tipo_persona' => 'required|string',
+            'tipo_persona' => 'required|in:natural,juridica',
             'documento_id' => 'required|integer|exists:documentos,id',
             'numero_documento' => 'required|max:20|unique:personas,numero_documento',
         ];

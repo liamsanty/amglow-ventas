@@ -26,7 +26,7 @@ class UpdateProductoRequest extends FormRequest
 
         return [
             'codigo' => 'required|unique:productos,codigo,'.$producto->id.'|max:50',
-            'nombre' => 'required|unique:productos,nombre,'.$producto->id.'|max:80',
+            'nombre' => 'required|unique:productos,nombre,'.$producto->id.'|max:50',
             'descripcion' => 'nullable|max:255',
             'fecha_vencimiento' => 'nullable|date',
             'img_path' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',

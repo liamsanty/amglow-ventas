@@ -36,7 +36,7 @@
                             <option value="juridica" {{ old('tipo_persona') == 'juridica' ? 'selected' : '' }}>Persona jurídica</option>
                         </select>
                         @error('tipo_persona')
-                        <small class="text-danger">{{'*' .message}}</small>
+                        <small class="text-danger">{{'*'.$message}}</small>
                         @enderror
                     </div>
     

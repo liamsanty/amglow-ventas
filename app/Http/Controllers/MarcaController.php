@@ -6,10 +6,10 @@ use App\Http\Requests\StoreCaracteristicaRequest;
 use App\Http\Requests\UpdateMarcaRequest;
 use App\Models\Caracteristica;
 use App\Models\Marca;
-use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class MarcaController extends Controller
 {
@@ -48,8 +48,11 @@ class MarcaController extends Controller
                 'caracteristica_id' => $caracteristica->id,
             ]);
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudo registrar la marca. Intente de nuevo.');
         }
 
         return redirect()->route('marcas.index')->with('success', 'Marca registrada');

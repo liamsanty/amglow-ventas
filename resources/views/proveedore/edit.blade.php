@@ -27,7 +27,7 @@
                             <span class ="fw-bold">{{ strtoupper($proveedore->persona->tipo_persona)}}</span></label>    
                         </select>
                         @error('tipo_persona')
-                        <small class="text-danger">{{'*' .message}}</small>
+                        <small class="text-danger">{{'*'.$message}}</small>
                         @enderror
                     </div>
     

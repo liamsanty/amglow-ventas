@@ -6,10 +6,10 @@ use App\Http\Requests\StoreCategoriaRequest;
 use App\Http\Requests\UpdateCategoriaRequest;
 use App\Models\Caracteristica;
 use App\Models\Categoria;
-use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class CategoriaController extends Controller
 {
@@ -48,8 +48,11 @@ class CategoriaController extends Controller
                 'caracteristica_id' => $caracteristica->id,
             ]);
             DB::commit();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
+            report($e);
+
+            return back()->withInput()->with('error', 'No se pudo registrar la categoría. Intente de nuevo.');
         }
 
         return redirect()->route('categorias.index')->with('success', 'Categoria registrada');
