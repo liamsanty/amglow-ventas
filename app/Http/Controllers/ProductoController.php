@@ -9,6 +9,7 @@ use App\Models\Marca;
 use App\Models\Producto;
 use App\Services\VentaService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -186,7 +187,7 @@ class ProductoController extends Controller
     /**
      * Marcas y categorías activas (id y nombre) para los selects del formulario.
      *
-     * @return array{0: \Illuminate\Database\Eloquent\Collection<int, Marca>, 1: \Illuminate\Database\Eloquent\Collection<int, Categoria>}
+     * @return array{0: Collection<int, Marca>, 1: Collection<int, Categoria>}
      */
     private function marcasYCategoriasActivas(): array
     {

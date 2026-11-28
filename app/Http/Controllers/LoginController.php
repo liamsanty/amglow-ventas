@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +29,7 @@ class LoginController extends Controller
 
         }
 
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = Auth::getProvider()->retrieveByCredentials($request->only('email', 'password'));
 
         // Un usuario desactivado no puede entrar
