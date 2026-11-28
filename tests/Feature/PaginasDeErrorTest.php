@@ -19,12 +19,7 @@ class PaginasDeErrorTest extends TestCase
         $this->get('/no-existe-esta-pagina')
             ->assertNotFound()
             ->assertSee('La página que buscas no existe.')
-            ->assertSee('Iniciar sesión');
-
-        $this->crearDatosBase();
-        $this->actingAs($this->usuario)->get('/no-existe-esta-pagina')
-            ->assertNotFound()
-            ->assertSee('Volver al inicio');
+            ->assertSee('Ir al inicio');
     }
 
     public function test_paginas_de_la_plantilla_ya_no_responden(): void

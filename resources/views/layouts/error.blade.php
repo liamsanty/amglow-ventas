@@ -21,17 +21,11 @@
                                     @hasSection('detail')
                                         <p>@yield('detail')</p>
                                     @endif
-                                    @auth
-                                        <a href="{{ url('/') }}">
-                                            <i class="fas fa-arrow-left me-1"></i>
-                                            Volver al inicio
-                                        </a>
-                                    @else
-                                        <a href="{{ route('login') }}">
-                                            <i class="fas fa-arrow-left me-1"></i>
-                                            Iniciar sesión
-                                        </a>
-                                    @endauth
+                                    {{-- Sin @auth: en un 404 la sesión no está cargada. El inicio manda al login si hace falta. --}}
+                                    <a href="{{ url('/') }}">
+                                        <i class="fas fa-arrow-left me-1"></i>
+                                        Ir al inicio
+                                    </a>
                                 </div>
                             </div>
                         </div>
