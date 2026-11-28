@@ -6,6 +6,7 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -32,13 +33,17 @@ class UserController extends Controller
 
     public function create(): View
     {
-        $roles = Role::orderBy('name')->get();
+        $roles = $this->rolesQuePuedeDar();
 
         return view('user.create', compact('roles'));
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
     {
+        if ($request->role === self::ADMINISTRADOR && ! $this->esAdministrador()) {
+            return redirect()->back()->withInput()->with('error', 'Solo un Administrador puede dar el rol Administrador.');
+        }
+
         DB::transaction(function () use ($request) {
             $user = User::create([
                 'name' => $request->name,
@@ -53,15 +58,27 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'Usuario registrado');
     }
 
-    public function edit(User $user): View
+    public function edit(User $user): View|RedirectResponse
     {
-        $roles = Role::orderBy('name')->get();
+        if ($error = $this->noPuedeTocar($user)) {
+            return redirect()->route('users.index')->with('error', $error);
+        }
+
+        $roles = $this->rolesQuePuedeDar();
 
         return view('user.edit', compact('user', 'roles'));
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
+        if ($error = $this->noPuedeTocar($user)) {
+            return redirect()->route('users.index')->with('error', $error);
+        }
+
+        if ($request->role === self::ADMINISTRADOR && ! $this->esAdministrador()) {
+            return redirect()->back()->withInput()->with('error', 'Solo un Administrador puede dar el rol Administrador.');
+        }
+
         $esElMismo = $user->id === Auth::id();
 
         // Nadie se quita a sí mismo el acceso: ni se desactiva ni se cambia de rol
@@ -98,9 +115,36 @@ class UserController extends Controller
             return redirect()->route('users.index')->with('error', 'No puedes desactivar tu propia cuenta.');
         }
 
+        if ($error = $this->noPuedeTocar($user)) {
+            return redirect()->route('users.index')->with('error', $error);
+        }
+
         $user->update(['estado' => 0]);
 
         return redirect()->route('users.index')->with('success', 'Usuario desactivado');
+    }
+
+    /**
+     * Quien no es Administrador no edita ni desactiva a un Administrador
+     * (podría cambiarle la contraseña y entrar con su cuenta).
+     */
+    private function noPuedeTocar(User $user): ?string
+    {
+        return $user->hasRole(self::ADMINISTRADOR) && ! $this->esAdministrador()
+            ? 'Solo un Administrador puede modificar a otro Administrador.'
+            : null;
+    }
+
+    /**
+     * Roles que aparecen en el formulario: sin Administrador para quien no lo es.
+     *
+     * @return Collection<int, Role>
+     */
+    private function rolesQuePuedeDar(): Collection
+    {
+        return Role::orderBy('name')
+            ->when(! $this->esAdministrador(), fn ($q) => $q->where('name', '!=', self::ADMINISTRADOR))
+            ->get();
     }
 
     public function editPassword(): View
