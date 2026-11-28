@@ -10,6 +10,18 @@ class Controller extends BaseController
 {
     use AuthorizesRequests, ValidatesRequests;
 
+    /** El rol que puede todo. */
+    public const ADMINISTRADOR = 'Administrador';
+
+    /**
+     * Si quien usa la app es Administrador. Solo un Administrador puede dar ese
+     * rol, tocar a otro Administrador o cambiar permisos que él mismo no tiene.
+     */
+    protected function esAdministrador(): bool
+    {
+        return (bool) auth()->user()?->hasRole(self::ADMINISTRADOR);
+    }
+
     /**
      * Pide el permiso del módulo según la acción del recurso:
      * index → ver-x, show → ver-x (o mostrar-x), create/store → crear-x,

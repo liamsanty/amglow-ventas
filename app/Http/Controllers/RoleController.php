@@ -13,9 +13,6 @@ use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
-    /** El rol que puede todo: no se borra ni se renombra. */
-    private const ADMINISTRADOR = 'Administrador';
-
     public function __construct()
     {
         $this->exigirPermisos('rol');
@@ -46,9 +43,14 @@ class RoleController extends Controller
      */
     public function store(StoreRoleRequest $request): RedirectResponse
     {
-        DB::transaction(function () use ($request) {
+        $permisos = $this->permisosElegidos($request->permission);
+        if ($error = $this->permisosQueNoPuedeDar($permisos)) {
+            return redirect()->back()->withInput()->with('error', $error);
+        }
+
+        DB::transaction(function () use ($request, $permisos) {
             $rol = Role::create(['name' => $request->name]);
-            $rol->syncPermissions($this->permisosElegidos($request->permission));
+            $rol->syncPermissions($permisos);
         });
 
         return redirect()->route('roles.index')->with('success', 'Rol registrado');
@@ -57,8 +59,12 @@ class RoleController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Role $role): View
+    public function edit(Role $role): View|RedirectResponse
     {
+        if ($error = $this->noPuedeEditar($role)) {
+            return redirect()->route('roles.index')->with('error', $error);
+        }
+
         $modulos = $this->permisosPorModulo();
 
         return view('role.edit', compact('role', 'modulos'));
@@ -74,9 +80,18 @@ class RoleController extends Controller
                 ->with('error', 'El rol Administrador no se puede renombrar.');
         }
 
-        DB::transaction(function () use ($request, $role) {
+        if ($error = $this->noPuedeEditar($role)) {
+            return redirect()->route('roles.index')->with('error', $error);
+        }
+
+        $permisos = $this->permisosElegidos($request->permission);
+        if ($error = $this->permisosQueNoPuedeDar($permisos)) {
+            return redirect()->back()->withInput()->with('error', $error);
+        }
+
+        DB::transaction(function () use ($request, $role, $permisos) {
             $role->update(['name' => $request->name]);
-            $role->syncPermissions($this->permisosElegidos($request->permission));
+            $role->syncPermissions($permisos);
         });
 
         return redirect()->route('roles.index')->with('success', 'Rol actualizado');
@@ -99,6 +114,46 @@ class RoleController extends Controller
         $role->delete();
 
         return redirect()->route('roles.index')->with('success', 'Rol eliminado');
+    }
+
+    /**
+     * Quien no es Administrador no puede editar el rol Administrador ni su propio
+     * rol (se daría a sí mismo más permisos).
+     */
+    private function noPuedeEditar(Role $role): ?string
+    {
+        if ($this->esAdministrador()) {
+            return null;
+        }
+
+        if ($role->name === self::ADMINISTRADOR) {
+            return 'Solo un Administrador puede editar el rol Administrador.';
+        }
+
+        if (auth()->user()?->hasRole($role)) {
+            return 'No puedes editar tu propio rol. Pídeselo a un Administrador.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Quien no es Administrador solo puede dar permisos que él mismo tiene.
+     *
+     * @param  Collection<int, Permission>  $permisos
+     */
+    private function permisosQueNoPuedeDar(Collection $permisos): ?string
+    {
+        if ($this->esAdministrador()) {
+            return null;
+        }
+
+        $user = auth()->user();
+        $ajenos = $permisos->reject(fn (Permission $p) => (bool) $user?->can($p->name));
+
+        return $ajenos->isEmpty()
+            ? null
+            : 'No puedes dar permisos que tú no tienes: '.$ajenos->pluck('name')->implode(', ').'.';
     }
 
     /**
