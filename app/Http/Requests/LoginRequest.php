@@ -25,6 +25,7 @@ class LoginRequest extends FormRequest
         $rules = [
             'email' => 'required|email',
             'password' => 'required',
+            'remember' => 'nullable|boolean',
         ];
 
         // Si el reCAPTCHA está configurado, se valida en el servidor
