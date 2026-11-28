@@ -6,6 +6,7 @@ use App\Models\Producto;
 use App\Models\User;
 use Database\Seeders\DemoTiendaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreaDatosBase;
@@ -23,6 +24,9 @@ class DatosDemoTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        // La historia se arma hacia atrás desde "ahora": se fija la fecha para
+        // que la prueba dé lo mismo el día y la hora en que corra.
+        Carbon::setTestNow(Carbon::parse('2026-11-27 15:00', 'America/Bogota'));
         $this->crearDatosBase();
         $vendedor = User::factory()->create(['estado' => 1]);
         $vendedor->assignRole('Vendedor');
@@ -30,6 +34,9 @@ class DatosDemoTest extends TestCase
 
     public function test_crea_una_tienda_coherente_y_cuadrada(): void
     {
+        // Otro código que use mt_rand antes no debe cambiar los datos
+        mt_rand();
+
         app(DemoTiendaSeeder::class)->run();
 
         $demo = Producto::where('codigo', 'like', 'AMG-%')->get();

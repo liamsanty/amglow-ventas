@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
  * Datos de demostración para el sitio de pruebas (staging): una tienda de
@@ -51,6 +53,9 @@ class DemoTiendaSeeder extends Seeder
 
     private int $consecutivoCompra = 500;
 
+    /** Generador propio: así ningún otro código que use mt_rand cambia los datos que salen. */
+    private Randomizer $rng;
+
     public function __construct(
         private CompraService $compras,
         private VentaService $ventas,
@@ -69,7 +74,7 @@ class DemoTiendaSeeder extends Seeder
         if (function_exists('set_time_limit')) {
             @set_time_limit(600);
         }
-        mt_srand(20261128);
+        $this->rng = new Randomizer(new Mt19937(20261128));
 
         $admin = User::role('Administrador')->where('estado', 1)->orderBy('id')->first();
         $vendedor = User::role('Vendedor')->where('estado', 1)->orderBy('id')->first() ?? $admin;
@@ -285,17 +290,17 @@ class DemoTiendaSeeder extends Seeder
                 $this->reponer($proveedores, $factura, inicial: false, subirPrecios: $numeroDia > 25);
             }
 
-            $cajero = mt_rand(0, 1) ? $vendedor : $admin;
+            $cajero = $this->azar(0, 1) ? $vendedor : $admin;
             Auth::setUser($cajero);
-            $this->en($dia->copy()->setTime(9, mt_rand(0, 10)));
-            $caja = $this->cajas->abrir((float) (mt_rand(10, 20) * 10000), $cajero->id);
+            $this->en($dia->copy()->setTime(9, $this->azar(0, 10)));
+            $caja = $this->cajas->abrir((float) ($this->azar(10, 20) * 10000), $cajero->id);
 
-            $cuantas = $esHoy ? 3 : ($dia->isSaturday() ? mt_rand(6, 9) : mt_rand(3, 6));
+            $cuantas = $esHoy ? 3 : ($dia->isSaturday() ? $this->azar(6, 9) : $this->azar(3, 6));
             $tope = $esHoy ? (int) min(600, $hoy->copy()->setTime(9, 0)->diffInMinutes($ahora) - 5) : 600;
             $minutos = $this->horasDeVenta($cuantas, $tope);
             foreach ($minutos as $i => $minuto) {
                 $this->en($dia->copy()->setTime(9, 0)->addMinutes($minuto));
-                Auth::setUser(mt_rand(0, 3) ? $cajero : ($cajero->is($admin) ? $vendedor : $admin));
+                Auth::setUser($this->azar(0, 3) ? $cajero : ($cajero->is($admin) ? $vendedor : $admin));
                 $venta = $this->vender($factura);
 
                 // Dos devoluciones en toda la historia: la primera venta con tarjeta de esos días
@@ -306,15 +311,15 @@ class DemoTiendaSeeder extends Seeder
                     $anularHoy = false;
                 }
 
-                if ($i === intdiv(count($minutos), 2) && mt_rand(1, 4) === 1) {
+                if ($i === intdiv(count($minutos), 2) && $this->azar(1, 4) === 1) {
                     $this->retiro($caja);
                 }
             }
 
             if (! $esHoy) {
-                $this->en($dia->copy()->setTime(19, mt_rand(30, 50)));
+                $this->en($dia->copy()->setTime(19, $this->azar(30, 50)));
                 $esperado = $this->cajas->resumen($caja)['efectivo_esperado'];
-                $diferencia = mt_rand(1, 7) === 1 ? mt_rand(-4, 2) * 500 : 0;
+                $diferencia = $this->azar(1, 7) === 1 ? $this->azar(-4, 2) * 500 : 0;
                 $this->cajas->cerrar($caja, max(0, $esperado + $diferencia));
             }
         }
@@ -329,7 +334,7 @@ class DemoTiendaSeeder extends Seeder
     {
         $minutos = [];
         for ($i = 0; $i < $cuantas; $i++) {
-            $minutos[] = mt_rand(20, $tope);
+            $minutos[] = $this->azar(20, $tope);
         }
         sort($minutos);
 
@@ -340,7 +345,7 @@ class DemoTiendaSeeder extends Seeder
     {
         $lineas = ['producto_id' => [], 'cantidad' => [], 'descuento' => []];
         $elegidos = [];
-        $cuantos = [1, 1, 1, 2, 2, 3][mt_rand(0, 5)];
+        $cuantos = [1, 1, 1, 2, 2, 3][$this->azar(0, 5)];
 
         for ($n = 0; $n < $cuantos; $n++) {
             $codigo = $this->productoAlAzar($elegidos);
@@ -348,25 +353,25 @@ class DemoTiendaSeeder extends Seeder
                 break;
             }
             $stock = (int) Producto::whereKey($this->productos[$codigo])->value('stock');
-            $cantidad = min($stock, [1, 1, 1, 1, 2, 2, 3][mt_rand(0, 6)]);
+            $cantidad = min($stock, [1, 1, 1, 1, 2, 2, 3][$this->azar(0, 6)]);
             if ($cantidad < 1) {
                 continue;
             }
             $elegidos[] = $codigo;
             $lineas['producto_id'][] = $this->productos[$codigo];
             $lineas['cantidad'][] = $cantidad;
-            $lineas['descuento'][] = mt_rand(1, 8) === 1 ? mt_rand(1, 4) * 1000 : 0;
+            $lineas['descuento'][] = $this->azar(1, 8) === 1 ? $this->azar(1, 4) * 1000 : 0;
         }
 
         if (! $lineas['producto_id']) {
             return null;
         }
 
-        $metodo = ['EFECTIVO', 'EFECTIVO', 'EFECTIVO', 'EFECTIVO', 'EFECTIVO', 'TARJETA', 'TARJETA', 'TARJETA', 'TRANSFERENCIA', 'TRANSFERENCIA'][mt_rand(0, 9)];
+        $metodo = ['EFECTIVO', 'EFECTIVO', 'EFECTIVO', 'EFECTIVO', 'EFECTIVO', 'TARJETA', 'TARJETA', 'TARJETA', 'TRANSFERENCIA', 'TRANSFERENCIA'][$this->azar(0, 9)];
 
         return $this->ventas->registrar([
             'numero_comprobante' => $this->numero('ventas', 'FV-', $this->consecutivoVenta),
-            'cliente_id' => $this->clientes[mt_rand(0, count($this->clientes) - 1)],
+            'cliente_id' => $this->clientes[$this->azar(0, count($this->clientes) - 1)],
             'comprobante_id' => $factura,
             'metodo_pago' => $metodo,
         ], (int) Auth::id(), $lineas);
@@ -384,7 +389,7 @@ class DemoTiendaSeeder extends Seeder
             }
         }
 
-        return $bolsa ? $bolsa[mt_rand(0, count($bolsa) - 1)] : null;
+        return $bolsa ? $bolsa[$this->azar(0, count($bolsa) - 1)] : null;
     }
 
     /**
@@ -438,8 +443,8 @@ class DemoTiendaSeeder extends Seeder
             ['Pago de domicilio', 8, 15],
             ['Compra de bolsas y empaques', 20, 35],
             ['Pago de servicio de aseo', 25, 40],
-        ][mt_rand(0, 2)];
-        $monto = mt_rand($minimo, $maximo) * 1000;
+        ][$this->azar(0, 2)];
+        $monto = $this->azar($minimo, $maximo) * 1000;
 
         if ($monto <= $this->cajas->resumen($caja)['efectivo_esperado']) {
             $this->cajas->retirar($caja, (float) $monto, $motivo);
@@ -491,5 +496,10 @@ class DemoTiendaSeeder extends Seeder
     private function en(Carbon $momento): void
     {
         Carbon::setTestNow($momento);
+    }
+
+    private function azar(int $minimo, int $maximo): int
+    {
+        return $this->rng->getInt($minimo, $maximo);
     }
 }
