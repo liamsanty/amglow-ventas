@@ -25,8 +25,14 @@ return new class extends Migration
 
         Schema::table('kardex', function (Blueprint $table) {
             $table->decimal('costo_unitario', 12, 2)->change();
-            $table->foreignId('user_id')->nullable()->after('costo_unitario')->constrained('users')->nullOnDelete();
         });
+
+        // Se puede volver a correr si algo falló a la mitad (en MySQL cada ALTER queda hecho)
+        if (! Schema::hasColumn('kardex', 'user_id')) {
+            Schema::table('kardex', function (Blueprint $table) {
+                $table->foreignId('user_id')->nullable()->after('costo_unitario')->constrained('users')->nullOnDelete();
+            });
+        }
 
         $this->registrarSaldosIniciales();
 
@@ -55,11 +61,15 @@ return new class extends Migration
 
     /**
      * Un movimiento de apertura por producto que todavía no tiene kardex,
-     * con su stock actual y el costo de su compra más reciente.
+     * con su stock actual y el costo de su compra más reciente (no anulada).
      */
     private function registrarSaldosIniciales(): void
     {
-        $ultimas = DB::table('compra_producto')->selectRaw('MAX(id)')->groupBy('producto_id');
+        $ultimas = DB::table('compra_producto')
+            ->join('compras', 'compras.id', '=', 'compra_producto.compra_id')
+            ->where('compras.estado', 1)
+            ->selectRaw('MAX(compra_producto.id)')
+            ->groupBy('compra_producto.producto_id');
         $costos = DB::table('compra_producto')->whereIn('id', $ultimas)->pluck('precio_compra', 'producto_id');
 
         $ahora = now();

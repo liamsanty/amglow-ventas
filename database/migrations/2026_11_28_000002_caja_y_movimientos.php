@@ -18,23 +18,29 @@ return new class extends Migration
 
     public function up(): void
     {
+        // Se puede volver a correr si algo falló a la mitad (en MySQL cada ALTER queda
+        // hecho): las columnas nuevas solo se agregan si todavía no existen.
         Schema::table('cajas', function (Blueprint $table) {
             $table->decimal('saldo_inicial', 12, 2)->change();
             $table->decimal('saldo_final', 12, 2)->nullable()->change();
-            $table->decimal('saldo_esperado', 12, 2)->nullable()->after('saldo_final');
         });
+        if (! Schema::hasColumn('cajas', 'saldo_esperado')) {
+            Schema::table('cajas', fn (Blueprint $t) => $t->decimal('saldo_esperado', 12, 2)->nullable()->after('saldo_final'));
+        }
 
         DB::statement("ALTER TABLE movimientos MODIFY tipo ENUM('VENTA','RETIRO','ANULACION') NOT NULL");
         DB::statement("ALTER TABLE movimientos MODIFY metodo_pago ENUM('EFECTIVO','TARJETA','TRANSFERENCIA') NOT NULL");
-        Schema::table('movimientos', function (Blueprint $table) {
-            $table->decimal('monto', 12, 2)->change();
-            $table->foreignId('venta_id')->nullable()->after('caja_id')->constrained('ventas')->nullOnDelete();
-            $table->foreignId('user_id')->nullable()->after('venta_id')->constrained('users')->nullOnDelete();
-        });
+        Schema::table('movimientos', fn (Blueprint $t) => $t->decimal('monto', 12, 2)->change());
+        if (! Schema::hasColumn('movimientos', 'venta_id')) {
+            Schema::table('movimientos', fn (Blueprint $t) => $t->foreignId('venta_id')->nullable()->after('caja_id')->constrained('ventas')->nullOnDelete());
+        }
+        if (! Schema::hasColumn('movimientos', 'user_id')) {
+            Schema::table('movimientos', fn (Blueprint $t) => $t->foreignId('user_id')->nullable()->after('venta_id')->constrained('users')->nullOnDelete());
+        }
 
-        Schema::table('ventas', function (Blueprint $table) {
-            $table->enum('metodo_pago', ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'])->default('EFECTIVO')->after('total');
-        });
+        if (! Schema::hasColumn('ventas', 'metodo_pago')) {
+            Schema::table('ventas', fn (Blueprint $t) => $t->enum('metodo_pago', ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'])->default('EFECTIVO')->after('total'));
+        }
 
         // Abierta = estado 1 y sin fecha de cierre. Las que ya tienen fecha de cierre quedan cerradas.
         DB::table('cajas')->whereNotNull('horaFec_cerrado')->update(['estado' => 0]);

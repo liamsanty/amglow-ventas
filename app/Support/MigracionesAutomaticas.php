@@ -18,6 +18,13 @@ use Throwable;
  */
 class MigracionesAutomaticas
 {
+    /**
+     * Si migrate falla, la misma lista de migraciones no se reintenta hasta
+     * pasados estos segundos (para no correrla en cada visita). Un despliegue
+     * con otra lista sí se intenta enseguida.
+     */
+    public const ESPERA_TRAS_FALLO = 600;
+
     public function __construct(
         private readonly string $carpetaMigraciones,
         private readonly string $archivoHuella,
@@ -43,11 +50,31 @@ class MigracionesAutomaticas
     }
 
     /**
+     * Si esta misma lista de migraciones falló hace menos de ESPERA_TRAS_FALLO segundos.
+     */
+    public function esperandoTrasFallo(): bool
+    {
+        $fallo = @file_get_contents($this->archivoFallo());
+        if ($fallo === false || ! str_contains($fallo, '|')) {
+            return false;
+        }
+
+        [$huella, $cuando] = explode('|', $fallo, 2);
+
+        return $huella === $this->huellaActual() && time() - (int) $cuando < self::ESPERA_TRAS_FALLO;
+    }
+
+    private function archivoFallo(): string
+    {
+        return $this->archivoHuella.'.fallo';
+    }
+
+    /**
      * @return bool true si corrió migrate en esta llamada
      */
     public function ejecutarSiHaceFalta(): bool
     {
-        if (! $this->hayCambios()) {
+        if (! $this->hayCambios() || $this->esperandoTrasFallo()) {
             return false;
         }
 
@@ -70,11 +97,13 @@ class MigracionesAutomaticas
             ]);
             Log::info('Migraciones automáticas aplicadas', ['salida' => trim(Artisan::output())]);
             file_put_contents($this->archivoHuella, $huella);
+            @unlink($this->archivoFallo());
 
             return true;
         } catch (Throwable $e) {
-            // No se guarda la huella: se reintenta en la próxima visita
+            // No se guarda la huella: se reintenta pasada la espera
             report($e);
+            @file_put_contents($this->archivoFallo(), $this->huellaActual().'|'.time());
 
             return false;
         } finally {
