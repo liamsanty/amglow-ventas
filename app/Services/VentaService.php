@@ -134,12 +134,13 @@ class VentaService
             ->select([
                 'pv.producto_id',
                 'p.nombre as producto',
+                'p.img_path',
                 DB::raw('SUM(pv.cantidad) as total_cantidad'),
                 DB::raw('SUM(pv.cantidad * pv.precio_venta) as total_bruto'),
                 DB::raw('SUM(pv.descuento) as total_descuento'),
                 DB::raw('SUM(pv.cantidad * pv.precio_venta) - SUM(pv.descuento) as total_neto'),
             ])
-            ->groupBy('pv.producto_id', 'p.nombre')
+            ->groupBy('pv.producto_id', 'p.nombre', 'p.img_path')
             ->orderByDesc('total_cantidad')
             ->get();
     }

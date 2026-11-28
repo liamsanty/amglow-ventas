@@ -134,7 +134,12 @@
                             <tbody>
                                 @foreach ($masVendidos as $fila)
                                 <tr>
-                                    <td>{{ $fila->producto }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <x-foto-producto :ruta="$fila->img_path" :alt="$fila->producto" tam="32" />
+                                            <span>{{ $fila->producto }}</span>
+                                        </div>
+                                    </td>
                                     <td class="text-end">{{ number_format($fila->total_cantidad, 0, ',', '.') }}</td>
                                     <td class="text-end">{{ $pesos($fila->total_neto) }}</td>
                                 </tr>

@@ -136,7 +136,10 @@
                     @foreach ($venta->productos as $item)
                     <tr>
                         <td>
-                            {{$item->nombre}}
+                            <div class="d-flex align-items-center gap-2">
+                                <x-foto-producto :ruta="$item->img_path" :alt="$item->nombre" />
+                                <span>{{ $item->nombre }}</span>
+                            </div>
                         </td>
                         <td>
                             {{$item->pivot->cantidad}}

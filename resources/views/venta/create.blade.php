@@ -59,9 +59,11 @@
                 <div class="p-3 border border-3 border-secondary">
                     <div class="row">
                         <div class="col-md-12 mb-2">
-                            <select name="producto_id" id="producto_id" class="form-control selectpicker" data-live-search="true" data-size="2" title="Selecciona un producto">
+                            <select name="producto_id" id="producto_id" class="form-control selectpicker" data-live-search="true" data-size="5" title="Selecciona un producto">
                                 @foreach ($productos as $item)
-                                <option value="{{$item->id}}-{{$item->stock}}-{{$item->precio_venta}}">{{$item->codigo.' '.$item->nombre }}</option>
+                                {{-- data-content se pinta como HTML: el texto va escapado dos veces --}}
+                                <option value="{{$item->id}}-{{$item->stock}}-{{$item->precio_venta}}"
+                                    data-content="{{ ($item->img_path ? '<img src="'.e(Storage::disk('public')->url('productos/'.$item->img_path)).'" width="28" height="28" class="rounded border me-2" style="object-fit:cover">' : '<span class="d-inline-block me-2" style="width:28px"></span>').e($item->codigo.' '.$item->nombre).' <small class="text-muted">· stock '.$item->stock.'</small>' }}">{{$item->codigo.' '.$item->nombre }}</option>
                                 @endforeach
                             </select>
                         </div>
