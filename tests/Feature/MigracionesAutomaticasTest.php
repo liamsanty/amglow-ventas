@@ -58,13 +58,38 @@ class MigracionesAutomaticasTest extends TestCase
         $this->assertTrue(Schema::hasTable('prueba_auto_b'));
     }
 
-    public function test_si_falla_reintenta_en_la_siguiente_visita(): void
+    public function test_si_falla_espera_antes_de_reintentar(): void
     {
         $migraciones = new MigracionesAutomaticas($this->carpeta, $this->huella);
         File::put($this->carpeta.'/2099_01_01_000003_rota.php', '<?php return new class extends Illuminate\Database\Migrations\Migration { public function up(): void { throw new RuntimeException("falla"); } };');
 
         $this->assertFalse($migraciones->ejecutarSiHaceFalta());
         $this->assertTrue($migraciones->hayCambios());
+        $this->assertTrue($migraciones->esperandoTrasFallo()); // la siguiente visita no la vuelve a correr
+
+        // Pasada la espera, se reintenta
+        $viejo = time() - MigracionesAutomaticas::ESPERA_TRAS_FALLO - 1;
+        File::put($this->huella.'.fallo', $migraciones->huellaActual().'|'.$viejo);
+        $this->assertFalse($migraciones->esperandoTrasFallo());
+
+        // Un despliegue nuevo (otra lista de migraciones) se intenta enseguida
+        File::put($this->huella.'.fallo', $migraciones->huellaActual().'|'.time());
+        File::delete($this->carpeta.'/2099_01_01_000003_rota.php');
+        $this->crearMigracion('2099_01_01_000004_crear_prueba_auto_a', 'prueba_auto_a');
+        $this->assertTrue($migraciones->ejecutarSiHaceFalta());
+        $this->assertFileDoesNotExist($this->huella.'.fallo');
+    }
+
+    public function test_las_migraciones_de_caja_y_kardex_se_pueden_repetir(): void
+    {
+        // Simula un fallo a la mitad: las columnas ya quedaron y migrate vuelve a correr up()
+        foreach (['2026_11_28_000001_kardex_completo', '2026_11_28_000002_caja_y_movimientos'] as $nombre) {
+            $migracion = require database_path("migrations/{$nombre}.php");
+            $migracion->up();
+        }
+
+        $this->assertTrue(Schema::hasColumn('kardex', 'user_id'));
+        $this->assertTrue(Schema::hasColumn('ventas', 'metodo_pago'));
     }
 
     public function test_el_middleware_solo_actua_con_auto_migrate(): void
