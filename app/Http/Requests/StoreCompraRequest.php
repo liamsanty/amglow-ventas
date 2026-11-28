@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreCompraRequest extends FormRequest
 {
@@ -17,7 +19,7 @@ class StoreCompraRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -46,7 +48,7 @@ class StoreCompraRequest extends FormRequest
     public function after(): array
     {
         return [
-            function (\Illuminate\Validation\Validator $validator) {
+            function (Validator $validator) {
                 $compra = (array) $this->input('arrayprecioCompra', []);
                 foreach ((array) $this->input('arrayprecioVenta', []) as $i => $venta) {
                     if (is_numeric($venta) && is_numeric($compra[$i] ?? null) && (float) $venta <= (float) $compra[$i]) {
