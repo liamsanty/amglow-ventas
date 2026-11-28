@@ -65,22 +65,6 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::put('/password', [UserController::class, 'updatePassword'])->name('password.update');
 });
 
-// dd(view()->exists('pdf.comprobante-venta'));
-
 Route::get('/login', [LoginController::class, 'index'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.login');
 Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
-
-// Reportes
-
-Route::get('/401', function () {
-    return view('pages.401');
-});
-
-Route::get('/404', function () {
-    return view('pages.404');
-});
-
-Route::get('/500', function () {
-    return view('pages.500');
-});

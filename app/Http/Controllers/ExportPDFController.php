@@ -6,6 +6,7 @@ use App\Models\Empresa;
 use App\Models\Venta;
 use App\Services\VentaService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 
@@ -19,7 +20,11 @@ class ExportPDFController extends Controller
 
     public function exportPdfComprobanteVenta(Request $request)
     {
-        $id = Crypt::decrypt($request->id);
+        try {
+            $id = Crypt::decrypt($request->id);
+        } catch (DecryptException) {
+            abort(404);
+        }
 
         $venta = Venta::with(['comprobante', 'cliente.persona.documento', 'productos', 'user'])->findOrFail($id);
 
