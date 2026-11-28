@@ -44,7 +44,12 @@
                     @foreach ($productos as $item)
                     <tr>
                         <td>{{ $item->codigo }}</td>
-                        <td>{{ $item->nombre }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <x-foto-producto :ruta="$item->img_path" :alt="$item->nombre" />
+                                <span>{{ $item->nombre }}</span>
+                            </div>
+                        </td>
                         <td>{{ $item->descripcion }}</td>
                         <td>{{ $item->marca->caracteristica->nombre }}</td>
                         <td>

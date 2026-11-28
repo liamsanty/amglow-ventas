@@ -15,6 +15,7 @@
     </ol>
 
     <div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+        <x-foto-producto :ruta="$producto->img_path" :alt="$producto->nombre" tam="72" />
         <div><strong>Código:</strong> {{ $producto->codigo }}</div>
         <div><strong>Stock actual:</strong> {{ number_format($producto->stock, 0, ',', '.') }}</div>
         @can('ajustar-inventario')

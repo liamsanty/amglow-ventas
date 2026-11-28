@@ -44,7 +44,7 @@ class VentaController extends Controller
         $productos = Producto::where('estado', 1)
             ->where('stock', '>', 0)
             ->orderBy('nombre')
-            ->get(['id', 'codigo', 'nombre', 'stock']);
+            ->get(['id', 'codigo', 'nombre', 'stock', 'img_path']);
 
         $precios = $ventas->preciosVigentes($productos->pluck('id')->all());
         $productos = $productos
