@@ -82,7 +82,7 @@ class VentaTest extends TestCase
     public function test_faltan_datos_obligatorios(): void
     {
         $this->post(route('ventas.store'), [])
-            ->assertSessionHasErrors(['fecha_hora', 'numero_comprobante', 'cliente_id', 'comprobante_id', 'arrayidproducto']);
+            ->assertSessionHasErrors(['numero_comprobante', 'cliente_id', 'comprobante_id', 'arrayidproducto']);
     }
 
     public function test_eliminar_venta_la_oculta_del_listado(): void

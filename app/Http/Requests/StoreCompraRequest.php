@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreCompraRequest extends FormRequest
@@ -27,12 +28,11 @@ class StoreCompraRequest extends FormRequest
             'proveedore_id' => 'required|exists:proveedores,id',
             'comprobante_id' => 'required|exists:comprobantes,id',
             'numero_comprobante' => 'required|unique:compras,numero_comprobante|max:255',
-            'fecha_hora' => 'required',
-            // El total lo calcula CompraService; los precios llegan sin formato ("1500.5")
+            // Fecha y total los pone CompraService; los precios llegan sin formato ("1500.5")
             'arrayidproducto' => 'required|array|min:1',
-            'arrayidproducto.*' => 'required|integer|exists:productos,id',
+            'arrayidproducto.*' => ['required', 'integer', Rule::exists('productos', 'id')->where('estado', 1)],
             'arraycantidad' => 'required|array|size:'.$this->cantidadLineas(),
-            'arraycantidad.*' => 'required|integer|min:1',
+            'arraycantidad.*' => 'required|integer|min:1|max:1000000',
             'arrayprecioCompra' => 'required|array|size:'.$this->cantidadLineas(),
             'arrayprecioCompra.*' => 'required|numeric|gt:0|max:99999999',
             'arrayprecioVenta' => 'required|array|size:'.$this->cantidadLineas(),
@@ -66,7 +66,7 @@ class StoreCompraRequest extends FormRequest
      */
     public function datosCompra(): array
     {
-        return $this->safe()->only(['proveedore_id', 'comprobante_id', 'numero_comprobante', 'fecha_hora']);
+        return $this->safe()->only(['proveedore_id', 'comprobante_id', 'numero_comprobante']);
     }
 
     private function cantidadLineas(): int

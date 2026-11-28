@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreVentaRequest extends FormRequest
 {
@@ -23,16 +24,15 @@ class StoreVentaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fecha_hora' => 'required',
             'numero_comprobante' => 'required|unique:ventas,numero_comprobante|max:255',
             'cliente_id' => 'required|exists:clientes,id',
             'comprobante_id' => 'required|exists:comprobantes,id',
             'metodo_pago' => 'required|in:EFECTIVO,TARJETA,TRANSFERENCIA',
-            // Total, IVA, precios y usuario los pone el servidor (VentaService)
+            // Fecha, total, IVA, precios y usuario los pone el servidor (VentaService)
             'arrayidproducto' => 'required|array|min:1',
-            'arrayidproducto.*' => 'required|integer|exists:productos,id',
+            'arrayidproducto.*' => ['required', 'integer', Rule::exists('productos', 'id')->where('estado', 1)],
             'arraycantidad' => 'required|array|size:'.count((array) $this->input('arrayidproducto', [])),
-            'arraycantidad.*' => 'required|integer|min:1',
+            'arraycantidad.*' => 'required|integer|min:1|max:1000000',
             'arraydescuento' => 'nullable|array',
             'arraydescuento.*' => 'nullable|numeric|min:0',
         ];
@@ -45,6 +45,6 @@ class StoreVentaRequest extends FormRequest
      */
     public function datosVenta(): array
     {
-        return $this->safe()->only(['fecha_hora', 'numero_comprobante', 'cliente_id', 'comprobante_id', 'metodo_pago']);
+        return $this->safe()->only(['numero_comprobante', 'cliente_id', 'comprobante_id', 'metodo_pago']);
     }
 }

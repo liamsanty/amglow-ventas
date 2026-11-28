@@ -112,7 +112,6 @@ trait CreaDatosBase
     protected function datosVenta(array $lineas, string $numero = 'V-0001', string $metodoPago = 'EFECTIVO'): array
     {
         return [
-            'fecha_hora' => now()->format('Y-m-d H:i:s'),
             'numero_comprobante' => $numero,
             'cliente_id' => $this->clienteId,
             'comprobante_id' => $this->comprobanteId,
@@ -132,7 +131,6 @@ trait CreaDatosBase
     protected function datosCompra(array $lineas, string $numero = 'C-0001'): array
     {
         return [
-            'fecha_hora' => now()->format('Y-m-d H:i:s'),
             'numero_comprobante' => $numero,
             'proveedore_id' => $this->proveedorId,
             'comprobante_id' => $this->comprobanteId,
