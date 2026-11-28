@@ -93,7 +93,7 @@ class CompraTest extends TestCase
     public function test_faltan_datos_obligatorios(): void
     {
         $this->post(route('compras.store'), [])
-            ->assertSessionHasErrors(['proveedore_id', 'comprobante_id', 'numero_comprobante', 'fecha_hora', 'arrayidproducto']);
+            ->assertSessionHasErrors(['proveedore_id', 'comprobante_id', 'numero_comprobante', 'arrayidproducto']);
     }
 
     public function test_compra_hace_aparecer_el_producto_en_nueva_venta(): void

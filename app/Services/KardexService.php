@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Kardex;
 use App\Models\Producto;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -85,14 +86,28 @@ class KardexService
     }
 
     /**
-     * Costo unitario vigente: el precio de compra de la compra más reciente del producto.
+     * Costo unitario vigente: el precio de compra de la compra más reciente
+     * (no anulada) del producto.
      */
     public function costoActual(int $productoId): float
     {
-        return (float) DB::table('compra_producto')
-            ->where('producto_id', $productoId)
-            ->orderByDesc('id')
-            ->value('precio_compra');
+        return $this->costosActuales([$productoId])[$productoId] ?? 0.0;
+    }
+
+    /**
+     * Id de la línea de compra más reciente de cada producto, sin contar las
+     * compras anuladas. De ahí salen el precio de venta y el costo vigentes.
+     *
+     * @param  array<int, int>  $productoIds
+     */
+    public static function ultimasCompras(array $productoIds): Builder
+    {
+        return DB::table('compra_producto')
+            ->join('compras', 'compras.id', '=', 'compra_producto.compra_id')
+            ->where('compras.estado', 1)
+            ->whereIn('compra_producto.producto_id', $productoIds)
+            ->selectRaw('MAX(compra_producto.id)')
+            ->groupBy('compra_producto.producto_id');
     }
 
     /**
@@ -103,13 +118,8 @@ class KardexService
      */
     public function costosActuales(array $productoIds): array
     {
-        $ultimas = DB::table('compra_producto')
-            ->selectRaw('MAX(id)')
-            ->whereIn('producto_id', $productoIds)
-            ->groupBy('producto_id');
-
         return DB::table('compra_producto')
-            ->whereIn('id', $ultimas)
+            ->whereIn('id', self::ultimasCompras($productoIds))
             ->pluck('precio_compra', 'producto_id')
             ->map(fn ($costo) => (float) $costo)
             ->all();

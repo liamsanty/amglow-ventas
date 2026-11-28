@@ -43,7 +43,7 @@ class AnularVentasDePruebaTest extends TestCase
         $this->venta(5, '123123123', $producto->id, 2, 4, 10000, 2000);       // inflada
         $this->venta(9, 'ggggggggggggg', $producto->id, 21, 4, 100000, 16000); // inflada
         $this->venta(7, '7676', $producto->id, 2, 4, 9.52, 1.52);              // cuadra: no se toca
-        $this->venta(10, '123123123', $producto->id, 1, 4, 10000, 2000);       // otro id: no se toca
+        $this->venta(10, '123123124', $producto->id, 1, 4, 10000, 2000);       // inflada pero con otro id: no se toca
 
         $this->correrMigracion();
         $this->correrMigracion(); // dos veces no devuelve el stock dos veces

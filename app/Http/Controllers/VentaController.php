@@ -78,12 +78,14 @@ class VentaController extends Controller
 
         } catch (ValidationException $e) {
             throw $e;
+        } catch (\DomainException $e) {
+            // Avisos de negocio (por ejemplo, falta stock): se muestran tal cual
+            return back()->withInput()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
 
-            return back()
-                ->withInput()
-                ->with('error', $e->getMessage() ?: 'Ocurrió un error al procesar la venta');
+            // Errores técnicos: el detalle queda en el log, nunca en pantalla
+            return back()->withInput()->with('error', 'Ocurrió un error al registrar la venta. No se guardó nada.');
         }
     }
 

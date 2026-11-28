@@ -30,7 +30,9 @@ class CompraService
         return DB::transaction(function () use ($datos, $lineas) {
             $total = array_sum(array_map(fn ($l) => $l['cantidad'] * $l['precio_compra'], $lineas));
 
+            // La fecha la pone el servidor: el formulario puede llevar horas abierto
             $compra = Compra::create($datos + [
+                'fecha_hora' => now(),
                 'impuesto' => 0,
                 'total' => round($total, 2),
             ]);

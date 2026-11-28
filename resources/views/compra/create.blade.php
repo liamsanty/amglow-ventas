@@ -179,13 +179,6 @@
                         <div class="col-md-6 mb-2">
                             <label for="fecha" class="form-label">Fecha:</label>
                             <input readonly="text" name="fecha" id="fecha" class="form-control border-success" value="<?php echo date("Y/m/d") ?>">
-                            <?php
-
-                            use Carbon\Carbon;
-
-                            $fecha_hora = Carbon::now()->toDateTimeString();
-                            ?>
-                            <input type="hidden" name="fecha_hora" value="{{$fecha_hora}}">
                         </div>
 
                         <div class="col-md-12 mb-2 text-center">
@@ -233,8 +226,15 @@
 
         disableButtons();
 
-        // $('#impuesto').val(impuesto + '%');
+        // Un solo envío: evita que un doble clic registre la compra dos veces
+        $('#guardar').closest('form').on('submit', function() {
+            $('#guardar').prop('disabled', true).text('Guardando...');
+        });
     });
+
+    function escaparHtml(texto) {
+        return $('<div>').text(texto).html();
+    }
 
     let cont = 0;
     let subtotal = [];
@@ -286,12 +286,13 @@
 
     function agregarProducto() {
         let idProducto = $('#producto_id').val();
-        let nameProducto = $('#producto_id option:selected').text();
+        // El nombre se escapa y los precios se pasan a número antes de armar la fila (evita inyectar HTML)
+        let nameProducto = escaparHtml($('#producto_id option:selected').text());
         let cantidad = $('#cantidad').val();
-        let precioCompra = $('#precio_compra').val();
-        let precioVenta = $('#precio_venta').val();
+        let precioCompra = parseFloat($('#precio_compra').val());
+        let precioVenta = parseFloat($('#precio_venta').val());
 
-        if (nameProducto != '' && cantidad != '' && precioCompra != '' && precioVenta != '') {
+        if (nameProducto != '' && cantidad != '' && !isNaN(precioCompra) && !isNaN(precioVenta)) {
             if (parseInt(cantidad) > 0 && (cantidad % 1 == 0) && parseFloat(precioCompra) > 0 && parseFloat(precioVenta) > 0) {
                 if (parseFloat(precioVenta) > parseFloat(precioCompra)) {
 

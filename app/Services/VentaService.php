@@ -40,7 +40,9 @@ class VentaService
             $sumas = array_sum(array_column($lineas, 'subtotal'));
             $impuesto = round($sumas * self::IVA / 100, 2);
 
+            // La fecha la pone el servidor: el formulario puede llevar horas abierto
             $venta = Venta::create($datos + [
+                'fecha_hora' => now(),
                 'user_id' => $userId,
                 'caja_id' => $caja->id,
                 'impuesto' => $impuesto,
@@ -56,7 +58,7 @@ class VentaService
 
                 $producto = Producto::lockForUpdate()->findOrFail($linea['producto_id']);
                 if ($producto->stock < $linea['cantidad']) {
-                    throw new \Exception("Stock insuficiente para producto ID {$producto->id}");
+                    throw new \DomainException("No hay stock suficiente de {$producto->nombre}: quedan {$producto->stock}.");
                 }
 
                 $this->kardex->salida($producto->id, $linea['cantidad'], KardexService::VENTA, "Venta {$venta->numero_comprobante}");
@@ -100,20 +102,16 @@ class VentaService
     }
 
     /**
-     * Precio de venta vigente de cada producto: el de su compra más reciente.
+     * Precio de venta vigente de cada producto: el de su compra más reciente
+     * que no esté anulada.
      *
      * @param  array<int, int>  $productoIds
      * @return array<int, float> producto_id => precio
      */
     public function preciosVigentes(array $productoIds): array
     {
-        $ultimas = DB::table('compra_producto')
-            ->selectRaw('MAX(id)')
-            ->whereIn('producto_id', $productoIds)
-            ->groupBy('producto_id');
-
         return DB::table('compra_producto')
-            ->whereIn('id', $ultimas)
+            ->whereIn('id', KardexService::ultimasCompras($productoIds))
             ->pluck('precio_venta', 'producto_id')
             ->map(fn ($precio) => (float) $precio)
             ->all();

@@ -211,13 +211,6 @@
                         <div class="col-md-6 mb-2">
                             <label for="fecha" class="form-label">Fecha:</label>
                             <input readonly="text" name="fecha" id="fecha" class="form-control border-success" value="<?php echo date("Y/m/d") ?>">
-                            <?php
-
-                            use Carbon\Carbon;
-
-                            $fecha_hora = Carbon::now()->toDateTimeString();
-                            ?>
-                            <input type="hidden" name="fecha_hora" value="{{$fecha_hora}}">
                         </div>
 
 
@@ -271,7 +264,16 @@
         disableButtons();
 
         $('#impuesto').val(impuesto + '%');
+
+        // Un solo envío: evita que un doble clic registre la venta dos veces
+        $('#guardar').closest('form').on('submit', function() {
+            $('#guardar').prop('disabled', true).text('Guardando...');
+        });
     });
+
+    function escaparHtml(texto) {
+        return $('<div>').text(texto).html();
+    }
 
     let cont = 0;
     let subtotal = [];
@@ -306,13 +308,14 @@
     function agregarProducto() {
         let dataProducto = document.getElementById('producto_id').value.split('-');
         let idProducto = dataProducto[0];
-        let nameProducto = $('#producto_id option:selected').text();
+        // El nombre se escapa y el descuento se pasa a número antes de armar la fila (evita inyectar HTML)
+        let nameProducto = escaparHtml($('#producto_id option:selected').text());
         let cantidad = $('#cantidad').val();
         let precioVenta = $('#precio_venta').val();
-        let descuento = $('#descuento').val();
+        let descuento = parseFloat($('#descuento').val());
         let stock = $('#stock').val();
 
-        if (descuento == '') {
+        if (isNaN(descuento)) {
             descuento = 0;
         }
 
