@@ -3,7 +3,6 @@
 @section('title', 'Caja')
 
 @push('css')
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 @endpush
 
 @section('content')
