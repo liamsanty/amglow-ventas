@@ -37,7 +37,8 @@ class LoginController extends Controller
             return redirect()->to('login')->withErrors('Tu usuario está desactivado. Habla con el administrador.');
         }
 
-        Auth::login($user);
+        // "Recordarme": deja una cookie para no pedir la clave durante 30 días
+        Auth::login($user, $request->boolean('remember'));
         // Sesión nueva tras entrar (evita la fijación de sesión)
         $request->session()->regenerate();
 
