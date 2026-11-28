@@ -79,14 +79,35 @@ class CajaService
     }
 
     /**
-     * Devolución del dinero de una venta anulada: sale de la caja abierta, o de
-     * la caja de la venta si ahora no hay ninguna abierta.
+     * Devolución del dinero de una venta anulada (dentro de su transacción).
+     *
+     * - Si la venta no dejó movimiento en ninguna caja (ventas de antes del módulo
+     *   de caja), no se devuelve nada desde la caja: ese dinero nunca entró en ella.
+     * - Si sí lo dejó, el dinero sale de la caja abierta; las cajas cerradas no se
+     *   tocan, para que su cierre siga cuadrando.
+     * - En efectivo, solo si en la caja hay con qué devolverlo.
+     *
+     * @throws \DomainException si no hay caja abierta o no alcanza el efectivo
      */
     public function registrarAnulacion(Venta $venta): ?Movimiento
     {
-        $caja = $this->abierta() ?? ($venta->caja_id ? Caja::find($venta->caja_id) : null);
-        if (! $caja) {
+        $pasoPorCaja = Movimiento::where('venta_id', $venta->id)->where('tipo', 'VENTA')->exists();
+        if (! $pasoPorCaja) {
             return null;
+        }
+
+        $caja = Caja::where('estado', 1)->whereNull('horaFec_cerrado')->latest('id')->lockForUpdate()->first();
+        if (! $caja) {
+            throw new \DomainException('Para anular esta venta hay que abrir la caja: el dinero se devuelve desde la caja abierta.');
+        }
+
+        $metodo = $venta->metodo_pago ?? 'EFECTIVO';
+        $disponible = $this->resumen($caja)['efectivo_esperado'];
+        if ($metodo === 'EFECTIVO' && round((float) $venta->total, 2) > $disponible) {
+            throw new \DomainException(
+                'En caja hay $'.number_format($disponible, 0, ',', '.').' en efectivo: no alcanza para devolver esta venta ($'
+                .number_format((float) $venta->total, 0, ',', '.').').'
+            );
         }
 
         return $caja->movimientos()->create([

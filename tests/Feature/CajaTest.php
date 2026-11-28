@@ -150,4 +150,51 @@ class CajaTest extends TestCase
         $caja = Caja::latest('id')->first();
         $this->post(route('cajas.cerrar', $caja), ['efectivo_contado' => 0])->assertSessionHas('success');
     }
+
+    public function test_anular_venta_vieja_sin_movimiento_no_toca_la_caja(): void
+    {
+        $producto = $this->crearProductoConPrecio(1000, stock: 10);
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 1]], 'V-VIEJA'));
+        Movimiento::query()->delete(); // como las ventas de antes del módulo de caja
+
+        $this->delete(route('ventas.destroy', Venta::sole()))->assertSessionHas('success');
+
+        $this->assertSame(0, (int) Venta::sole()->estado);
+        $this->assertDatabaseCount('movimientos', 0);
+    }
+
+    public function test_anular_venta_pide_caja_abierta_y_no_toca_cajas_cerradas(): void
+    {
+        $producto = $this->crearProductoConPrecio(1000, stock: 10);
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 1]], 'V-1'));
+        $this->cerrarCajaDePrueba();
+
+        $this->delete(route('ventas.destroy', Venta::sole()))
+            ->assertSessionHas('error', 'Para anular esta venta hay que abrir la caja: el dinero se devuelve desde la caja abierta.');
+
+        $this->assertSame(1, (int) Venta::sole()->estado);
+        $this->assertSame(9, $producto->fresh()->stock); // la transacción no dejó nada a medias
+        $this->assertSame(0, Movimiento::where('tipo', 'ANULACION')->count());
+
+        // Con caja nueva abierta, la devolución sale de ella
+        $this->post(route('cajas.store'), ['saldo_inicial' => 5000]);
+        $this->delete(route('ventas.destroy', Venta::sole()))->assertSessionHas('success');
+        $this->assertSame(Caja::latest('id')->value('id'), (int) Movimiento::where('tipo', 'ANULACION')->sole()->caja_id);
+    }
+
+    public function test_anular_en_efectivo_exige_que_alcance_el_efectivo(): void
+    {
+        $producto = $this->crearProductoConPrecio(1000, stock: 10);
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 1]], 'V-1')); // 1.190 en efectivo
+        $this->post(route('cajas.retirar', $this->cajaId), ['monto' => 1000, 'descripcion' => 'Pago']);
+
+        $this->delete(route('ventas.destroy', Venta::sole()))
+            ->assertSessionHas('error', 'En caja hay $190 en efectivo: no alcanza para devolver esta venta ($1.190).');
+        $this->assertSame(1, (int) Venta::sole()->estado);
+
+        // Por transferencia no sale efectivo de la caja: se puede anular igual
+        $this->post(route('ventas.store'), $this->datosVenta([[$producto, 5]], 'V-2', 'TRANSFERENCIA'));
+        $this->delete(route('ventas.destroy', Venta::where('numero_comprobante', 'V-2')->sole()))
+            ->assertSessionHas('success');
+    }
 }

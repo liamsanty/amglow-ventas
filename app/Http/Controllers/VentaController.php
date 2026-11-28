@@ -102,7 +102,11 @@ class VentaController extends Controller
      */
     public function destroy(Venta $venta, VentaService $ventas): RedirectResponse
     {
-        $ventas->anular($venta);
+        try {
+            $ventas->anular($venta);
+        } catch (\DomainException $e) {
+            return redirect()->route('ventas.index')->with('error', $e->getMessage());
+        }
 
         return redirect()->route('ventas.index')->with('success', 'Venta eliminada');
     }
