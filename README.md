@@ -36,12 +36,27 @@ No usa Vite ni Node para compilar: el CSS y JS ya están en `public/`.
 
 ## Correr el proyecto en local
 
-### Requisitos
+### Opción rápida: Docker
+
+Solo hace falta Docker Desktop.
+
+```bash
+docker compose up -d --build
+```
+
+- App: http://localhost:8090 (la primera vez tarda unos minutos mientras instala las dependencias).
+- Base de datos: `localhost:3310`, usuario `root`, contraseña `root`, base `venta_sis`. Se carga sola desde `database/sistema_ventas.sql` la primera vez.
+- El captcha queda desactivado en local.
+- Para borrar la base y empezar de cero: `docker compose down -v`.
+
+### Opción manual
+
+#### Requisitos
 - PHP 8.2 o superior con las extensiones `pdo_mysql`, `mbstring`, `gd`, `zip` y `bcmath`
 - Composer
 - MySQL o MariaDB (por ejemplo con XAMPP o Laragon)
 
-### Pasos
+#### Pasos
 
 ```bash
 # 1. Clonar el repositorio
@@ -84,6 +99,33 @@ php artisan serve
 ```
 
 6. Abrir http://localhost:8000 e iniciar sesión con un usuario de la base de datos.
+
+#### Instalación nueva, sin datos de ejemplo
+
+En vez del paso 5, con la base vacía:
+
+```bash
+php artisan migrate   # estructura, permisos y roles Administrador / Vendedor
+php artisan db:seed   # tipos de documento y de comprobante, moneda, empresa y el primer administrador
+```
+
+El administrador usa `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`; si no hay contraseña, `db:seed` genera una y la muestra una sola vez. Los datos de la empresa (los que salen en el PDF de la venta) quedan de ejemplo y se cambian en la tabla `empresa`. La caja se abre desde la app antes de la primera venta. `db:seed` se puede repetir sin duplicar nada.
+
+### Pruebas automáticas
+
+Usan una base aparte, `venta_sis_test`, que se borra y se recrea en cada corrida (nunca la base de trabajo). Laravel la arma con `database/schema/mysql-schema.sql`.
+
+```bash
+# Con Docker (la base de pruebas se crea una sola vez)
+docker exec amglow-db mariadb -uroot -proot -e "create database if not exists venta_sis_test"
+docker exec amglow-app php artisan test
+```
+
+**Formato del código:** se usa Pint (estilo Laravel). Antes de hacer commit, `docker exec amglow-app vendor/bin/pint`; el CI falla si hay archivos sin formatear (`pint --test`).
+
+**Análisis estático:** Larastan (nivel 5, configurado en `phpstan.neon`) busca errores sin ejecutar el código: `docker exec amglow-app vendor/bin/phpstan analyse --memory-limit=1G`. Los errores que ya existían están en `phpstan-baseline.neon`; el CI solo falla con errores nuevos. Al arreglar uno de esos, regenerar la lista con `--generate-baseline`.
+
+Las pruebas marcadas como *skipped* son bugs conocidos de la revisión: se activan (quitando `markTestSkipped`) cuando se arregla cada uno.
 
 > **reCAPTCHA (opcional):** si `NOCAPTCHA_SITEKEY` y `NOCAPTCHA_SECRET` están vacías, el login funciona sin captcha. Si se llenan con las llaves de un sitio registrado en https://www.google.com/recaptcha/admin (reCAPTCHA v2, casilla "No soy un robot", con tu dominio y `localhost`), el captcha se muestra y se valida en el servidor.
 
@@ -174,14 +216,14 @@ git push -u origin fix/nombre-del-cambio
 | Archivo | Cuándo corre | Qué hace |
 |---|---|---|
 | `auto-pr.yml` | Push a cualquier rama menos `main` | Abre el PR a `develop` (o de `develop` a `main`) si no existe |
-| `ci.yml` | En cada push a ramas de trabajo y a `develop` (el resultado se ve en el PR) | Instala dependencias, revisa sintaxis PHP y corre `php artisan test` |
+| `ci.yml` | En cada push a ramas de trabajo y a `develop` (el resultado se ve en el PR) | Instala dependencias, revisa sintaxis PHP y corre `php artisan test` con una base MariaDB 10.6 |
 | `deploy.yml` | Push a `main` (o a mano desde *Actions*) | Sube por FTP a `/htdocs/` **solo los archivos que cambiaron** |
 
 ### Qué NO sube el despliegue automático
 
-- `vendor/`: ya está en el servidor. Si cambias dependencias (`composer.json`), hay que subir `vendor/` a mano (comprimida en zip).
+- `vendor/`: ya está en el servidor (son ~7.000 archivos y el FTP de InfinityFree se cuelga si se suben en cada despliegue). Si cambian las dependencias (`composer.lock`), hay que actualizarla a mano: generar una `vendor/` de producción (`composer install --no-dev --optimize-autoloader` en una copia limpia del repo) y sincronizarla con WinSCP (*Sincronizar* → remoto, criterio tamaño) contra `/htdocs/vendor`. Vale para producción y para staging.
 - `.env` y `storage/`: el servidor conserva los suyos.
-- Migraciones nuevas: no hay consola en InfinityFree, así que se aplican a mano desde phpMyAdmin.
+- Migraciones nuevas: no hay consola en InfinityFree. Con `AUTO_MIGRATE=true` en el `.env` del servidor, la primera visita después del despliegue las aplica sola (una vez; si falla, queda en `storage/logs` y se reintenta en la siguiente visita). Sin esa variable, se aplican a mano desde phpMyAdmin.
 
 ### Configuración necesaria en GitHub (una sola vez)
 
@@ -214,7 +256,8 @@ Con **WinSCP** (`ftpupload.net`, usuario `if0_43281187`), el botón **Sincroniza
 ```
 app/Http/Controllers   Lógica de cada módulo
 app/Models             Modelos (Producto, Venta, Compra, Cliente, ...)
-database/migrations    Estructura de la base de datos
+database/schema        Estructura actual de la base (punto de partida)
+database/migrations    Cambios nuevos a la base, posteriores a ese punto
 database/seeders       Datos iniciales
 database/sistema_ventas.sql   Respaldo con datos de ejemplo
 resources/views        Pantallas (Blade)

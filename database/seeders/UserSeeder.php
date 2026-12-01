@@ -3,29 +3,37 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
+/**
+ * Primer usuario administrador. Correo y contraseña salen de ADMIN_EMAIL y
+ * ADMIN_PASSWORD; si no hay contraseña se genera una y se muestra una sola vez.
+ * Si ya existe un usuario con ese correo no se toca.
+ */
 class UserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        $user = User::create([
-                'name' => 'L-santy',
-                'email' => 'admin@gmail.com',
-                'password' => bcrypt('clave123')
-        ]);
+        $email = config('app.admin.email');
 
-        //Usuario administrador
-        $rol = Role::create(['name' => 'administrador']);
-        $permisos = Permission::pluck('id','id')->all();
-        $rol->syncPermissions($permisos);
-        //$user = User::find(1);
-        $user->assignRole('administrador');
+        if (User::where('email', $email)->exists()) {
+            return;
+        }
+
+        $password = config('app.admin.password') ?: Str::password(16, symbols: false);
+
+        $user = User::create([
+            'name' => 'Administrador',
+            'email' => $email,
+            'password' => Hash::make($password),
+            'estado' => 1,
+        ]);
+        $user->assignRole('Administrador');
+
+        if (! config('app.admin.password')) {
+            $this->command->warn("Administrador creado: {$email} / {$password} (cámbiela al entrar).");
+        }
     }
 }

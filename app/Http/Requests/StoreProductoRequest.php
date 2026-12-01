@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductoRequest extends FormRequest
@@ -17,32 +18,34 @@ class StoreProductoRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'codigo' => 'required|unique:productos,codigo|max:50',
-            'nombre' => 'required|unique:productos,nombre|max:80',
+            'nombre' => 'required|unique:productos,nombre|max:50',
             'descripcion' => 'nullable|max:255',
             'fecha_vencimiento' => 'nullable|date',
             'img_path' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
             'marca_id' => 'required|integer|exists:marcas,id',
             // 'presentacione_id' => 'required|integer|exists:presentaciones,id',
-            'categorias' => 'required'
+            'categorias' => 'required',
         ];
     }
 
-    public function attributes(){
-            return[
+    public function attributes()
+    {
+        return [
             'marca_id' => 'marca',
             'presentacione_id' => 'presentacion',
         ];
     }
 
-    public function messages(){
-        return[
-            'codigo.required' => 'Se necesita un campo codigo'
-        ];        
+    public function messages()
+    {
+        return [
+            'codigo.required' => 'Se necesita un campo codigo',
+        ];
     }
 }

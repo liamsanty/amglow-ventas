@@ -4,8 +4,7 @@
 @section('title','Productos')
 
 @push('css')
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" type="text/css">
+<link href="https://cdn.jsdelivr.net/npm/simple-datatables@10/dist/style.css" rel="stylesheet" type="text/css">
 @endpush
 
 @section('content')
@@ -18,7 +17,9 @@
     </ol>
 
     <div class="mb-4">
+        @can('crear-producto')
         <a href="{{ route('productos.create') }}" class="btn btn-primary shadow rounded-pill px-2">Añadir nuevo registro</a>
+        @endcan
     </div>
 
     <div class="card mb-4">
@@ -43,7 +44,12 @@
                     @foreach ($productos as $item)
                     <tr>
                         <td>{{ $item->codigo }}</td>
-                        <td>{{ $item->nombre }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <x-foto-producto :ruta="$item->img_path" :alt="$item->nombre" />
+                                <span>{{ $item->nombre }}</span>
+                            </div>
+                        </td>
                         <td>{{ $item->descripcion }}</td>
                         <td>{{ $item->marca->caracteristica->nombre }}</td>
                         <td>
@@ -70,11 +76,15 @@
                         </td>
                         <td>
                             <div class="d-flex gap-2">
+                                @can('editar-producto')
                                 <a href="{{ route('productos.edit', ['producto' => $item]) }}" class="btn btn-primary shadow rounded-pill px-2">Editar</a>
+                                @endcan
                                 <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#verModal-{{ $item->id }}">Ver</button>
+                                @can('eliminar-producto')
                                 <button type="button" class="btn shadow rounded-pill px-2 {{ $item->estado == 1 ? 'btn-danger' : 'btn-success' }}" data-bs-toggle="modal" data-bs-target="#confirmModal-{{ $item->id }}">
                                     {{ $item->estado == 1 ? 'Eliminar' : 'Restaurar' }}
                                 </button>
+                                @endcan
                             </div>
                         </td>
                     </tr>
@@ -202,6 +212,6 @@
 @endsection
 
 @push('js')
-<script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" type="text/javascript"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@10" type="text/javascript"></script>
 <script src="{{ asset('js/datatables-simple-demo.js') }}"></script>
 @endpush

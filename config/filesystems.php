@@ -37,7 +37,7 @@ return [
         ],
 
         'public' => [
-            'driver' => 'local',  
+            'driver' => 'local',
             // En hosting sin enlaces simbólicos (InfinityFree) se usa PUBLIC_DISK_ROOT=public/storage
             'root' => env('PUBLIC_DISK_ROOT') ? base_path(env('PUBLIC_DISK_ROOT')) : storage_path('app/public'),
             'url' => env('APP_URL').'/storage',

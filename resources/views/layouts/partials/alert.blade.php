@@ -32,3 +32,11 @@
 
     
 @endif
+
+@if (session('error'))
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        Swal.fire({ icon: 'error', title: 'No se pudo completar', text: @json(session('error')) });
+    });
+</script>
+@endif

@@ -5,8 +5,7 @@
 
 
 @push('css')
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" type="text/css">
+<link href="https://cdn.jsdelivr.net/npm/simple-datatables@10/dist/style.css" rel="stylesheet" type="text/css">
 @endpush
 
 @section('content')
@@ -60,15 +59,19 @@
             <thead>
                 <tr>
                     <th>Roles</th>
+                    <th>Permisos</th>
+                    <th>Usuarios</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($roles as $item)
                     <tr>
-                    
+
                         <td>{{$item->name}}</td>
-                        
+                        <td>{{ $item->name === 'Administrador' ? 'Todos' : $item->permissions_count }}</td>
+                        <td>{{ $item->users_count }}</td>
+
                         <td>
                             <div class="d-flex gap-2">
 
@@ -76,7 +79,9 @@
                                     <button type="submit" class="btn btn-warning rounded-pill">Editar</button>
                                 </form>
                                 
-                                <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button> 
+                                @if ($item->name !== 'Administrador')
+                                <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button>
+                                @endif
                             
                             </div>
                         </td>
@@ -114,7 +119,7 @@
 
 
 @push('js')
-<script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" type="text/javascript"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@10" type="text/javascript"></script>
 <script src="{{ asset('js/datatables-simple-demo.js') }}"></script>
 @endpush
 

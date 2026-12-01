@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Categoria extends Model
 {
@@ -14,15 +13,13 @@ class Categoria extends Model
 
     protected $fillable = ['caracteristica_id'];
 
-    public function productos()
+    public function productos(): BelongsToMany
     {
-        return $this->hasMany(Producto::class, 'categoria_producto', 'categoria_id', 'producto_id');
+        return $this->belongsToMany(Producto::class, 'categoria_producto', 'categoria_id', 'producto_id')->withTimestamps();
     }
 
     public function caracteristica(): BelongsTo
     {
         return $this->belongsTo(Caracteristica::class, 'caracteristica_id');
     }
-
-    
 }

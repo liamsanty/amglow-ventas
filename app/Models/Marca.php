@@ -22,8 +22,4 @@ class Marca extends Model
     {
         return $this->belongsTo(Caracteristica::class);
     }
-    
 }
-
-
-

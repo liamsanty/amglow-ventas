@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 // use Illuminate\Foundation\Testing\RefreshDatabase;
-use App\Http\Requests\loginRequest;
-use Illuminate\Support\Facades\URL;
+use App\Http\Requests\LoginRequest;
+use App\Providers\AppServiceProvider;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -27,7 +27,7 @@ class ExampleTest extends TestCase
         config(['captcha.sitekey' => null, 'captcha.secret' => null]);
 
         $this->get('/login')->assertDontSee('g-recaptcha');
-        $this->assertArrayNotHasKey('g-recaptcha-response', (new loginRequest())->rules());
+        $this->assertArrayNotHasKey('g-recaptcha-response', (new LoginRequest)->rules());
     }
 
     /**
@@ -47,7 +47,9 @@ class ExampleTest extends TestCase
      */
     public function test_force_https_generates_https_links(): void
     {
-        URL::forceScheme('https');
+        // Punto 38: se lee de config (sigue funcionando con config:cache)
+        config(['app.force_https' => true]);
+        (new AppServiceProvider($this->app))->boot();
 
         $this->assertStringStartsWith('https://', route('login'));
     }
@@ -57,7 +59,7 @@ class ExampleTest extends TestCase
      */
     public function test_protected_pages_redirect_guests_to_login(): void
     {
-        foreach (['/', '/productos', '/ventas', '/compras', '/users', '/roles', '/forgot/password'] as $url) {
+        foreach (['/', '/productos', '/ventas', '/compras', '/users', '/roles', '/password'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
     }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Caracteristica;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCategoriaRequest extends FormRequest
@@ -17,13 +19,13 @@ class StoreCategoriaRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'nombre' => 'required|max:60|unique:caracteristicas,nombre',
-            'descripcion' => 'nullable|max:255', 
+            'nombre' => ['required', 'max:60', Caracteristica::nombreUnicoEn('categorias')],
+            'descripcion' => 'nullable|max:255',
         ];
     }
 }

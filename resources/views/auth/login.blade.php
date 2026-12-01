@@ -31,7 +31,7 @@
                                         <img src="{{ asset('images/Logo2.png') }}" alt="Logo" style="width: 150px"    
                                         {{-- 10px 10px 5px; width: 85px --}}
                                             <!-- Sidebar Toggle-->
-                                    <h1 class="h3 mb-0 text-center fst-italic" style="color:pink; font-size: 2.5rem" >Bienvendo a Amglow</h1>
+                                    <h1 class="h3 mb-0 text-center fst-italic" style="color:pink; font-size: 2.5rem" >Bienvenido a Amglow</h1>
                                     <p class="fs-6 text-muted">Usuario, ingresa tus credenciales</p>
                                     <ol class="breadcrumb mb-4">
                                         {{-- <li class="breadcrumb-item active fst-italic" style="color: black; font-size: 1.5rem">Modulos & Procesos</li> --}}
@@ -42,19 +42,18 @@
                                         <form action="{{route('login.login')}}" method="post">
                                             @csrf
                                             <div class="form-floating mb-3">
-                                                <input class="form-control" name="email" id="inputEmail" type="email" placeholder="name@example.com" />
+                                                <input class="form-control" name="email" id="inputEmail" type="email" value="{{ old('email') }}" placeholder="name@example.com" />
                                                 <label for="inputEmail">Correo electrónico</label>
                                             </div>
                                             <div class="form-floating mb-3">
                                                 <input class="form-control" name="password" id="inputPassword" type="password" placeholder="Password" />
                                                 <label for="inputPassword">Contraseña</label>
                                             </div>
-                                            <div class="form-check mb-3">
-                                                <input class="form-check-input" id="inputRememberPassword" type="checkbox" value="" />
-                                                <label class="form-check-label" for="inputRememberPassword">Remember Password</label>
+                                            <div class="form-check mb-3 text-start">
+                                                <input class="form-check-input" name="remember" id="inputRemember" type="checkbox" value="1" @checked(old('remember')) />
+                                                <label class="form-check-label" for="inputRemember">Recordarme en este equipo (30 días)</label>
                                             </div>
                                             <div class="text-center justify-content-between mt-4 mb-0">
-                                                <a class="small" href="password.html">Forgot Password?</a>
 
                                                 <button class="btn btn-primary text" type="submit">Iniciar sesión</button>
                                                 

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-class compra extends Model
+class Compra extends Model
 {
     use HasFactory;
 
@@ -26,7 +26,7 @@ class compra extends Model
     public function productos(): BelongsToMany
     {
         return $this->belongsToMany(Producto::class)->withTimestamps()
-        ->withPivot('cantidad','precio_compra','fecha_vencimiento');
+            ->withPivot('cantidad', 'precio_compra', 'precio_venta');
     }
 
     public function user(): BelongsTo

@@ -11,11 +11,13 @@ class Presentacione extends Model
 
     protected $table = 'presentaciones';
 
-    public function productos(){
+    public function productos()
+    {
         return $this->belongsToMany(Producto::class);
     }
 
-    public function caracteristica(){
+    public function caracteristica()
+    {
         return $this->belongsTo(Caracteristica::class);
     }
 

@@ -6,7 +6,6 @@
 @push('css')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.14.0-beta3/dist/css/bootstrap-select.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 @endpush
 
 @section('content')
@@ -16,6 +15,11 @@
         {{ session('error') }}
     </div>
 @endif
+@foreach (['arrayidproducto', 'arraycantidad', 'arraycantidad.*', 'arraydescuento', 'arraydescuento.*'] as $campo)
+    @error($campo)
+    <div class="alert alert-danger">{{ $message }}</div>
+    @enderror
+@endforeach
 @if (session('success'))
     <div class="alert alert-success">
         {{ session('success') }}
@@ -29,6 +33,18 @@
         <li class="breadcrumb-item"><a href="{{ route('ventas.index')}}"><i class="fa-solid fa-cart-shopping"></i> Ventas</a></li>
         <li class="breadcrumb-item active">Realizar Venta</li>
     </ol>
+
+    @if (! $cajaAbierta)
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-3">
+        <span>No hay caja abierta: abra la caja antes de registrar ventas.</span>
+        @can('abrir-caja')
+        <a href="{{ route('cajas.create') }}" class="btn btn-primary rounded-pill px-3 ms-auto">Abrir caja</a>
+        @endcan
+    </div>
+    @endif
+    @error('caja')
+    <div class="alert alert-danger">{{ $message }}</div>
+    @enderror
 </div>
 
 <form action="{{ route('ventas.store') }}" method="post">
@@ -43,9 +59,11 @@
                 <div class="p-3 border border-3 border-secondary">
                     <div class="row">
                         <div class="col-md-12 mb-2">
-                            <select name="producto_id" id="producto_id" class="form-control selectpicker" data-live-search="true" data-size="2" title="Selecciona un producto">
+                            <select name="producto_id" id="producto_id" class="form-control selectpicker" data-live-search="true" data-size="5" title="Selecciona un producto">
                                 @foreach ($productos as $item)
-                                <option value="{{$item->id}}-{{$item->stock}}-{{$item->precio_venta}}">{{$item->codigo.' '.$item->nombre }}</option>
+                                {{-- data-content se pinta como HTML: el texto va escapado dos veces --}}
+                                <option value="{{$item->id}}-{{$item->stock}}-{{$item->precio_venta}}"
+                                    data-content="{{ ($item->img_path ? '<img src="'.e(Storage::disk('public')->url('productos/'.$item->img_path)).'" width="28" height="28" class="rounded border me-2" style="object-fit:cover">' : '<span class="d-inline-block me-2" style="width:28px"></span>').e($item->codigo.' '.$item->nombre).' <small class="text-muted">· stock '.$item->stock.'</small>' }}">{{$item->codigo.' '.$item->nombre }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -117,7 +135,7 @@
                                         <tr>
                                             <th></th>
                                             <th colspan="4">Total</th>
-                                            <th colspan="2"> <input type="hidden" name="total" value="0" id="inputTotal"> <span id="total">0</span></th>
+                                            <th colspan="2"><span id="total">0</span></th>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -172,9 +190,21 @@
                             @enderror
                         </div>
 
+                        <div class="col-md-12 mb-2">
+                            <label for="metodo_pago" class="form-label">Método de pago:</label>
+                            <select name="metodo_pago" id="metodo_pago" class="form-select">
+                                @foreach (\App\Services\CajaService::METODOS as $clave => $nombre)
+                                <option value="{{ $clave }}" @selected(old('metodo_pago', 'EFECTIVO') === $clave)>{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                            @error('metodo_pago')
+                            <small class="text-danger">{{ '*'.$message }}</small>
+                            @enderror
+                        </div>
+
                         <div class="col-md-6 mb-2">
                             <label for="impuesto" class="form-label">IVA:</label>
-                            <input readonly="text" name="impuesto" id="impuesto" class="form-control border-success">
+                            <input readonly type="text" id="impuesto" class="form-control border-success">
                             @error('impuesto')
                             <small class="text-danger">{{ '*'.$message }}</small>
                             @enderror
@@ -183,16 +213,8 @@
                         <div class="col-md-6 mb-2">
                             <label for="fecha" class="form-label">Fecha:</label>
                             <input readonly="text" name="fecha" id="fecha" class="form-control border-success" value="<?php echo date("Y/m/d") ?>">
-                            <?php
-
-                            use Carbon\Carbon;
-
-                            $fecha_hora = Carbon::now()->toDateTimeString();
-                            ?>
-                            <input type="hidden" name="fecha_hora" value="{{$fecha_hora}}">
                         </div>
 
-                        <input type="hidden" name="user_id" value="{{ auth()->user()->id }}">
 
                         <div class="col-md-12 mb-2 text-center">
                             <button type="submit" class="btn btn-secondary rounded-pill" id="guardar">Guardar</button>
@@ -244,32 +266,58 @@
         disableButtons();
 
         $('#impuesto').val(impuesto + '%');
+
+        // Un solo envío: evita que un doble clic registre la venta dos veces
+        $('#guardar').closest('form').on('submit', function() {
+            $('#guardar').prop('disabled', true).text('Guardando...');
+        });
     });
+
+    function escaparHtml(texto) {
+        return $('<div>').text(texto).html();
+    }
 
     let cont = 0;
     let subtotal = [];
+    let lineas = []; // cont => { id, cantidad }, para sumar productos repetidos
     let sumas = 0;
     let iva = 0;
     let total = 0;
 
     const impuesto = 19;
 
+    // Solo para mostrar: el servidor recalcula precios, IVA y total al guardar
+    function formato(valor) {
+        return '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(valor);
+    }
+
+    function mostrarTotales() {
+        iva = round(sumas / 100 * impuesto);
+        total = round(sumas + iva);
+
+        $('#sumas').html(formato(sumas));
+        $('#iva').html(formato(iva));
+        $('#total').html(formato(total));
+        $('#impuesto').val(formato(iva));
+    }
+
     function mostrarValores() {
         let dataProducto = document.getElementById('producto_id').value.split('-');
         $('#stock').val(dataProducto[1]);
-        $('#precio_venta').val(Math.round(dataProducto[2]));
+        $('#precio_venta').val(parseFloat(dataProducto[2]));
     }
 
     function agregarProducto() {
         let dataProducto = document.getElementById('producto_id').value.split('-');
         let idProducto = dataProducto[0];
-        let nameProducto = $('#producto_id option:selected').text();
+        // El nombre se escapa y el descuento se pasa a número antes de armar la fila (evita inyectar HTML)
+        let nameProducto = escaparHtml($('#producto_id option:selected').text());
         let cantidad = $('#cantidad').val();
         let precioVenta = $('#precio_venta').val();
-        let descuento = $('#descuento').val();
+        let descuento = parseFloat($('#descuento').val());
         let stock = $('#stock').val();
 
-        if (descuento == '') {
+        if (isNaN(descuento)) {
             descuento = 0;
         }
 
@@ -277,35 +325,34 @@
 
             if (parseInt(cantidad) > 0 && (cantidad % 1 == 0) && parseFloat(descuento) >= 0) {
 
-                if (parseInt(cantidad) <= parseInt(stock)) {
+                let yaAgregado = lineas.filter(l => l && l.id == idProducto).reduce((s, l) => s + l.cantidad, 0);
 
+                if (yaAgregado + parseInt(cantidad) <= parseInt(stock)) {
+
+                    if (parseFloat(descuento) > cantidad * precioVenta) {
+                        showModal('El descuento es mayor que el valor del producto');
+                        return;
+                    }
+
+                    lineas[cont] = { id: idProducto, cantidad: parseInt(cantidad) };
                     subtotal[cont] = round(cantidad * precioVenta - descuento);
-                    sumas += subtotal[cont];
-                    iva = round(sumas / 100 * impuesto);
-                    total = round(sumas + iva);
+                    sumas = round(sumas + subtotal[cont]);
 
                     let fila = '<tr id="fila' + cont + '">' +
                         '<th>' + (cont + 1) + '</th>' +
                         '<td><input type="hidden" name="arrayidproducto[]" value="' + idProducto + '">' + nameProducto + '</td>' +
                         '<td><input type="hidden" name="arraycantidad[]" value="' + cantidad + '">' + cantidad + '</td>' +
-                        '<td><input type="hidden" name="arrayprecioventa[]" value="' + precioVenta + '">' + '$' + new Intl.NumberFormat('de-DE').format(precioVenta) + '</td>' +
-                        '<td><input type="hidden" name="arraydescuento[]" value="' + descuento + '">' + '$' + new Intl.NumberFormat('de-DE').format(descuento) + '</td>' +
-                        '<td>$' + new Intl.NumberFormat('de-DE').format(subtotal[cont]) + '</td>' +
+                        '<td>' + formato(precioVenta) + '</td>' +
+                        '<td><input type="hidden" name="arraydescuento[]" value="' + descuento + '">' + formato(descuento) + '</td>' +
+                        '<td>' + formato(subtotal[cont]) + '</td>' +
                         '<td><button class="btn btn-danger" type="button" onClick="eliminarProducto(' + cont + ')"><i class="fa-solid fa-trash"></i></button></td>' +
                         '</tr>';
 
                     $('#tabla_detalle').append(fila);
                     limpiarCampos();
                     cont++;
+                    mostrarTotales();
                     disableButtons();
-
-                    iva = Math.round(iva);
-                    total = Math.round(total);
-                    $('#sumas').html('$' + sumas.toLocaleString('es-ES'));
-                    $('#iva').html('$' + new Intl.NumberFormat('de-DE').format(iva));
-                    $('#total').html('$' + new Intl.NumberFormat('de-DE').format(total));
-                    $('#impuesto').val(new Intl.NumberFormat('de-DE').format(iva));
-                    $('#inputTotal').val(new Intl.NumberFormat('de-DE').format(total));
                 } else {
                     showModal('Cantidad incorrecta');
                 }
@@ -321,15 +368,10 @@
     }
 
     function eliminarProducto(indice) {
-        sumas -= round(subtotal[indice]);
-        iva = round(sumas / 100 * impuesto);
-        total = round(sumas + iva);
-
-        $('#sumas').html(sumas);
-        $('#iva').html(iva);
-        $('#total').html(total);
-        $('#impuesto').val(iva);
-        $('#InputTotal').val(iva);
+        sumas = round(sumas - subtotal[indice]);
+        subtotal[indice] = 0;
+        lineas[indice] = null;
+        mostrarTotales();
 
         $('#fila' + indice).remove();
 
@@ -353,6 +395,7 @@
 
         cont = 0;
         subtotal = [];
+        lineas = [];
         sumas = 0;
         iva = 0;
         total = 0;
@@ -361,7 +404,6 @@
         $('#iva').html(iva);
         $('#total').html(total);
         $('#impuesto').val(impuesto + '%');
-        $('#inputTotal').val(total);
 
         limpiarCampos();
         disableButtons();

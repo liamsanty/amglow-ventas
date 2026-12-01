@@ -5,8 +5,7 @@
 
 
 @push('css')
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" type="text/css">
+<link href="https://cdn.jsdelivr.net/npm/simple-datatables@10/dist/style.css" rel="stylesheet" type="text/css">
 @endpush
 
 @section('content')
@@ -59,8 +58,9 @@
             <thead>
                 <tr>
                     <th>Nombre</th>
-                    <th>Email</th>
+                    <th>Correo</th>
                     <th>Roles</th>
+                    <th>Estado</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
@@ -71,6 +71,13 @@
                         <td>{{$item->name}}</td>
                         <td>{{$item->email}}</td>
                         <td>{{ $item->getRoleNames()->first() }}</td>
+                        <td>
+                            @if ($item->estado)
+                                <span class="badge rounded-pill text-bg-success">Activo</span>
+                            @else
+                                <span class="badge rounded-pill text-bg-secondary">Inactivo</span>
+                            @endif
+                        </td>
 
                         <td>
                             <div class="d-flex gap-2">
@@ -79,7 +86,9 @@
                                     <button type="submit" class="btn btn-warning rounded-pill">Editar</button>
                                 </form>
 
-                                <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button>
+                                @if ($item->estado && $item->id !== auth()->id())
+                                <button type="button" class="btn btn-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Desactivar</button>
+                                @endif
 
                             </div>
                         </td>
@@ -93,11 +102,11 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                             </div>
                             <div class="modal-body">
-                                ¿Seguro que quieres eliminar el rol?
+                                ¿Seguro que quieres desactivar a {{ $item->name }}? Ya no podrá iniciar sesión. Puedes volver a activarlo desde "Editar".
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                                <form action="{{ route('roles.destroy',['role'=>$item->id]) }}" method="post">
+                                <form action="{{ route('users.destroy',['user'=>$item->id]) }}" method="post">
                                     @method('DELETE')
                                     @csrf
                                     <button type="submit" class="btn btn-danger">Confirmar</button>
@@ -117,7 +126,7 @@
 
 
 @push('js')
-<script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" type="text/javascript"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@10" type="text/javascript"></script>
 <script src="{{ asset('js/datatables-simple-demo.js') }}"></script>
 @endpush
 

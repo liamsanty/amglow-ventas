@@ -12,7 +12,7 @@ class Comprobante extends Model
 
     public function compras(): HasMany
     {
-        return $this->hasMany(compra::class);
+        return $this->hasMany(Compra::class);
     }
 
     public function ventas(): HasMany
@@ -20,5 +20,3 @@ class Comprobante extends Model
         return $this->hasMany(Venta::class);
     }
 }
-
-

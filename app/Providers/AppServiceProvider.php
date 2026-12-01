@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\MigracionesAutomaticas;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -13,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(MigracionesAutomaticas::class, fn () => MigracionesAutomaticas::desdeConfig());
     }
 
     /**
@@ -24,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
 
         // En el hosting el SSL lo maneja el proxy: se fuerza https en los enlaces generados
-        if (env('FORCE_HTTPS', false)) {
+        if (config('app.force_https')) {
             URL::forceScheme('https');
         }
     }

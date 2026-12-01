@@ -13,7 +13,7 @@ class Proveedore extends Model
 
     protected $fillable = ['persona_id'];
 
-    public function persona():BelongsTo
+    public function persona(): BelongsTo
     {
         return $this->belongsTo(Persona::class);
     }

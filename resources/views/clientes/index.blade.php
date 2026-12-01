@@ -6,8 +6,7 @@
 
 
 @push('css')
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" type="text/css">
+<link href="https://cdn.jsdelivr.net/npm/simple-datatables@10/dist/style.css" rel="stylesheet" type="text/css">
 @endpush
 
 @section('content')
@@ -89,15 +88,19 @@
                         <td>
                             <div class="d-flex gap-2">
 
-                                <form action="{{route('clientes.edit',['cliente' => $item])}}" method="get">
-                                    <button type="submit" class="btn btn-primary btn btn-primary shadow rounded-pill px-2">Editar</button>
-                                </form>
+                                <a href="{{ route('clientes.show', $item) }}" class="btn btn-light shadow rounded-pill px-2">Ver</a>
+
+                                @can('editar-cliente')
+                                <a href="{{ route('clientes.edit', $item) }}" class="btn btn-primary shadow rounded-pill px-2">Editar</a>
+                                @endcan
                                 
+                                @can('eliminar-cliente')
                                 @if ($item->persona->estado == 1)
-                                <button type="button" class="btn btn-danger shadow rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button> 
+                                <button type="button" class="btn btn-danger shadow rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Eliminar</button>
                                 @else
                                 <button type="button" class="btn btn-success shadow rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}">Restaurar</button>
                                 @endif
+                                @endcan
                             
                             </div>
                         </td>
@@ -135,7 +138,7 @@
 
 
 @push('js')
-<script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" type="text/javascript"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@10" type="text/javascript"></script>
 <script src="{{ asset('js/datatables-simple-demo.js') }}"></script>
 @endpush
 

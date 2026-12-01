@@ -2,24 +2,22 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-
-use App\Models\Comprobante;
-use App\Models\Documento;
-use App\Models\Marca;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 
+/**
+ * Datos mínimos para una instalación nueva (base vacía, después de migrar).
+ * Se puede correr más de una vez: no duplica nada.
+ *
+ * Los permisos y los roles Administrador y Vendedor los crean las migraciones.
+ */
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        $this->call(DocumentoSeeder::class);
-        $this->call(ComprobanteSeeder::class);
-        $this->call(UserSeeder::class);
-        $this->call(UbicacioneSeeder::class);
+        $this->call([
+            CatalogosBaseSeeder::class,
+            EmpresaSeeder::class,
+            UserSeeder::class,
+        ]);
     }
 }

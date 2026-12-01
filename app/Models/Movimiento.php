@@ -13,4 +13,14 @@ class Movimiento extends Model
     {
         return $this->belongsTo(Caja::class);
     }
+
+    public function venta(): BelongsTo
+    {
+        return $this->belongsTo(Venta::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }
